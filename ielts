@@ -1,0 +1,815 @@
+#!/usr/bin/env python3
+"""Search the Cambridge IELTS 1-20 books.
+
+    ./ielts extract            pull text out of every PDF page (OCR for scanned pages)
+    ./ielts build              (re)build the search database from the extracted text
+    ./ielts status             how many pages are done per book
+    ./ielts search "query"     find pages  [--book 15] [--test 2] [--section reading] [-n 8]
+    ./ielts show 15 47         print a full page  [--file academic] [--around 1]
+    ./ielts show --id 1234     same, by the id printed in search results
+
+    ./ielts log ...            record one practice set (score, mistakes, new words)
+    ./ielts progress           what has been practised, weak spots, words to review  [--brief]
+
+Text is cached per page in data/text/, so `extract` can be stopped and re-run
+and only does the pages still missing. Needs poppler (pdftotext, pdftoppm) and,
+for scanned pages, tesseract.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+BOOKS = os.path.join(ROOT, "books")
+TEXT = os.path.join(ROOT, "data", "text")
+DB = os.path.join(ROOT, "data", "ielts.db")
+# Kept outside data/ on purpose: `build` replaces the search db, and data/ is
+# gitignored. The study log is the student's own record and is worth keeping.
+PROGRESS = os.environ.get("IELTS_PROGRESS") or os.path.join(ROOT, "progress", "log.jsonl")
+
+# Why an answer went wrong. A fixed list so weak spots can be counted.
+REASONS = {
+    "paraphrase": "didn't see the same idea in different words",
+    "distractor": "picked a word that is in the text but answers something else",
+    "grammar": "answer didn't fit the sentence grammatically",
+    "location": "looked in the wrong part of the text",
+    "vocabulary": "didn't know a key word",
+    "not-given": "mixed up False / No with Not Given",
+    "spelling": "right idea, wrong spelling",
+    "word-limit": "broke the word limit (e.g. NO MORE THAN TWO WORDS)",
+    "careless": "knew it, slipped (copying, plural, wrong box)",
+    "time": "ran out of time / guessed",
+    "other": "anything else (explain in the note)",
+}
+
+# A real page of an IELTS book has 1000+ characters. Below this the text layer
+# is missing or is just a watermark, so the page is OCR'd instead.
+MIN_TEXT_CHARS = 400
+OCR_DPI = 300
+
+WATERMARKS = re.compile(r"ielts-share\.com.*|ieltsmaterial\.com.*|www\.ielts\S*", re.I)
+
+SECTIONS = [
+    ("audioscript", re.compile(r"\b(audio\s*scripts?|tape\s*scripts?|transcripts?)\b", re.I)),
+    ("answer key", re.compile(r"\b(answer\s*keys?|answers? key)\b", re.I)),
+    ("sample answers", re.compile(r"\b(sample|model)\s+(writing\s+)?answers?\b", re.I)),
+    ("listening", re.compile(r"\bLISTENING\b")),
+    ("reading", re.compile(r"\bREADING\b")),
+    ("writing", re.compile(r"\bWRITING\b")),
+    ("speaking", re.compile(r"\bSPEAKING\b")),
+]
+TEST_RE = re.compile(r"\b(?:practice\s+)?test\s*([1-8])\b", re.I)
+
+
+# ---------------------------------------------------------------- the PDFs
+
+def book_number(book_id):
+    return int(book_id.rsplit("-", 1)[1])
+
+
+def file_key(book_id, filename):
+    """Short, stable name for one PDF of a book: 'main', 'test-1', 'academic', ..."""
+    stem = os.path.splitext(filename)[0]
+    stem = re.sub(r"^Cambridge IELTS \d+\s*-?\s*", "", stem).strip().lower()
+    return re.sub(r"[^a-z0-9]+", "-", stem).strip("-") or "main"
+
+
+def list_pdfs():
+    out = []
+    for book_id in sorted(os.listdir(BOOKS)):
+        d = os.path.join(BOOKS, book_id)
+        if not os.path.isdir(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            if f.lower().endswith(".pdf"):
+                out.append((book_id, f, os.path.join(d, f)))
+    return out
+
+
+def page_count(pdf):
+    info = subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout
+    m = re.search(r"^Pages:\s+(\d+)", info, re.M)
+    return int(m.group(1)) if m else 0
+
+
+def clean(text):
+    text = WATERMARKS.sub("", text)
+    text = text.replace("\f", "")
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)   # join words split across lines
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n\s*\n\s*\n+", "\n\n", text)
+    return text.strip()
+
+
+def text_layer(pdf, page):
+    r = subprocess.run(["pdftotext", "-f", str(page), "-l", str(page), pdf, "-"],
+                       capture_output=True, text=True)
+    return clean(r.stdout)
+
+
+def ocr(pdf, page, tmp):
+    # Unique per call: pages of different PDFs share page numbers and run in parallel.
+    base = tempfile.mktemp(prefix="p%d-" % page, dir=tmp)
+    subprocess.run(["pdftoppm", "-r", str(OCR_DPI), "-gray", "-png", "-singlefile",
+                    "-f", str(page), "-l", str(page), pdf, base], check=True,
+                   capture_output=True)
+    env = dict(os.environ, OMP_THREAD_LIMIT="1")
+    r = subprocess.run(["tesseract", base + ".png", "-", "-l", "eng", "--psm", "3"],
+                       capture_output=True, text=True, env=env)
+    os.remove(base + ".png")
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[-300:])
+    return clean(r.stdout)
+
+
+def cache_dir(book_id, filename):
+    return os.path.join(TEXT, book_id, file_key(book_id, filename))
+
+
+def cached(d, page):
+    for src in ("pdf", "ocr"):
+        p = os.path.join(d, "p%04d.%s.txt" % (page, src))
+        if os.path.exists(p):
+            return p, src
+    return None, None
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_extract(args):
+    have_ocr = shutil.which("tesseract") is not None
+    todo, skipped = [], 0
+    for book_id, fname, pdf in list_pdfs():
+        if args.book and book_number(book_id) not in args.book:
+            continue
+        d = cache_dir(book_id, fname)
+        os.makedirs(d, exist_ok=True)
+        for page in range(1, page_count(pdf) + 1):
+            if cached(d, page)[0] is None:
+                todo.append((book_id, fname, pdf, d, page))
+
+    print("%d pages to extract" % len(todo))
+    if not todo:
+        return
+
+    tmp = tempfile.mkdtemp(prefix="ielts-ocr-")
+
+    def work(item):
+        book_id, fname, pdf, d, page = item
+        txt = text_layer(pdf, page)
+        if len(txt) >= MIN_TEXT_CHARS:
+            src = "pdf"
+        elif have_ocr:
+            o = ocr(pdf, page, tmp)
+            txt, src = (o, "ocr") if len(o) >= len(txt) else (txt, "pdf")
+        else:
+            return "skipped"
+        with open(os.path.join(d, "p%04d.%s.txt" % (page, src)), "w") as f:
+            f.write(txt)
+        return src
+
+    done = 0
+    counts = {}
+    workers = args.jobs or os.cpu_count() or 4
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(work, it): it for it in todo}
+            for fut in as_completed(futs):
+                it = futs[fut]
+                try:
+                    r = fut.result()
+                except Exception as e:  # keep going; the page is retried next run
+                    r = "failed"
+                    print("  ! %s %s p%d: %s" % (it[0], it[1], it[4], e), file=sys.stderr)
+                counts[r] = counts.get(r, 0) + 1
+                done += 1
+                if done % 100 == 0 or done == len(todo):
+                    print("  %d/%d  %s" % (done, len(todo), counts), flush=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    if counts.get("skipped"):
+        print("\n%d scanned pages were skipped: tesseract is not installed.\n"
+              "Install it with:  sudo apt install tesseract-ocr\n"
+              "then run ./ielts extract again." % counts["skipped"])
+
+
+def label_pages(book_id, fname, pages):
+    """Best-effort guess of test number and section for each page, carried forward."""
+    m = re.search(r"test-(\d)", file_key(book_id, fname))
+    test = int(m.group(1)) if m else None
+    section = None
+    out = []
+    for page, txt in pages:
+        head = "\n".join([l for l in txt.splitlines() if l.strip()][:6])
+        for name, rx in SECTIONS:
+            if rx.search(head):
+                section = name
+                break
+        t = TEST_RE.search(head)
+        if t:
+            test = int(t.group(1))
+        out.append((page, txt, test, section))
+    return out
+
+
+SCHEMA = """
+CREATE TABLE pages (
+    id INTEGER PRIMARY KEY,
+    book INTEGER NOT NULL,        -- 1..20
+    book_id TEXT NOT NULL,        -- cambridge-ielts-15
+    file TEXT NOT NULL,           -- main | academic | general-training | test-1 | answer-key ...
+    filename TEXT NOT NULL,
+    page INTEGER NOT NULL,        -- PDF page number (what a PDF viewer shows)
+    test INTEGER,                 -- best guess, may be NULL
+    section TEXT,                 -- best guess: listening/reading/writing/speaking/answer key/audioscript/sample answers
+    source TEXT NOT NULL,         -- pdf (text layer) | ocr
+    text TEXT NOT NULL
+);
+CREATE INDEX pages_loc ON pages(book, file, page);
+CREATE VIRTUAL TABLE pages_fts USING fts5(
+    text, content='pages', content_rowid='id', tokenize='porter unicode61'
+);
+"""
+
+
+def cmd_build(args):
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
+    tmp_db = DB + ".tmp"
+    if os.path.exists(tmp_db):
+        os.remove(tmp_db)
+    con = sqlite3.connect(tmp_db)
+    con.executescript(SCHEMA)
+    n = 0
+    for book_id, fname, pdf in list_pdfs():
+        d = cache_dir(book_id, fname)
+        if not os.path.isdir(d):
+            continue
+        pages = []
+        for f in sorted(os.listdir(d)):
+            m = re.match(r"p(\d+)\.(pdf|ocr)\.txt$", f)
+            if m:
+                with open(os.path.join(d, f)) as fh:
+                    pages.append((int(m.group(1)), fh.read(), m.group(2)))
+        src = {p: s for p, _, s in pages}
+        for page, txt, test, section in label_pages(book_id, fname, [(p, t) for p, t, _ in pages]):
+            if not txt.strip():
+                continue
+            con.execute(
+                "INSERT INTO pages (book, book_id, file, filename, page, test, section, source, text)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
+                (book_number(book_id), book_id, file_key(book_id, fname), fname,
+                 page, test, section, src[page], txt))
+            n += 1
+    con.execute("INSERT INTO pages_fts(rowid, text) SELECT id, text FROM pages")
+    con.commit()
+    con.close()
+    os.replace(tmp_db, DB)
+    print("indexed %d pages -> %s" % (n, os.path.relpath(DB, ROOT)))
+
+
+def cmd_status(args):
+    total_all = done_all = 0
+    for book_id, fname, pdf in list_pdfs():
+        total = page_count(pdf)
+        d = cache_dir(book_id, fname)
+        files = os.listdir(d) if os.path.isdir(d) else []
+        ocr_n = sum(1 for f in files if f.endswith(".ocr.txt"))
+        pdf_n = sum(1 for f in files if f.endswith(".pdf.txt"))
+        total_all += total
+        done_all += ocr_n + pdf_n
+        print("%-20s %-22s %4d/%-4d pages  (text layer %d, OCR %d)" % (
+            book_id, file_key(book_id, fname), ocr_n + pdf_n, total, pdf_n, ocr_n))
+    print("\n%d/%d pages extracted" % (done_all, total_all))
+    if os.path.exists(DB):
+        con = sqlite3.connect(DB)
+        print("database: %d pages indexed" % con.execute("SELECT count(*) FROM pages").fetchone()[0])
+    else:
+        print("database: not built yet (./ielts build)")
+
+
+def fts_query(q, mode):
+    """Turn free text into a safe FTS5 query. Raw FTS syntax is kept if quoted/uses operators."""
+    if re.search(r'"|\b(AND|OR|NOT|NEAR)\b|\*', q):
+        return q
+    words = re.findall(r"[\w']+", q)
+    words = [w.replace("'", "") for w in words if w.replace("'", "")]
+    return (" OR " if mode == "or" else " ").join('"%s"' % w for w in words)
+
+
+def open_db():
+    if not os.path.exists(DB):
+        sys.exit("No database yet. Run: ./ielts extract && ./ielts build")
+    return sqlite3.connect(DB)
+
+
+def cmd_search(args):
+    con = open_db()
+    where, params = [], []
+    if args.book:
+        where.append("p.book IN (%s)" % ",".join("?" * len(args.book)))
+        params += args.book
+    if args.file:
+        where.append("p.file LIKE ?")
+        params.append("%" + args.file + "%")
+    if args.test:
+        where.append("p.test = ?")
+        params.append(args.test)
+    if args.section:
+        where.append("p.section LIKE ?")
+        params.append("%" + args.section + "%")
+    extra = "".join(" AND " + w for w in where)
+
+    rows = []
+    for mode in ("and", "or"):
+        q = fts_query(" ".join(args.query), mode)
+        if not q:
+            sys.exit("empty query")
+        sql = ("SELECT p.id, p.book, p.file, p.page, p.test, p.section, p.source,"
+               " snippet(pages_fts, 0, '[', ']', ' … ', %d)"
+               " FROM pages_fts JOIN pages p ON p.id = pages_fts.rowid"
+               " WHERE pages_fts MATCH ?%s ORDER BY bm25(pages_fts) LIMIT ?" % (args.words, extra))
+        rows = con.execute(sql, [q] + params + [args.n]).fetchall()
+        if rows:
+            break
+        if mode == "and":
+            print("(no page has all the words; showing pages with any of them)\n")
+    if not rows:
+        print("no matches")
+        return
+    for id_, book, file, page, test, section, source, snip in rows:
+        loc = "Cambridge %d" % book + ("" if file == "main" else " [%s]" % file)
+        tags = ", ".join(x for x in ["Test %d" % test if test else "", section or "",
+                                     "OCR" if source == "ocr" else ""] if x)
+        print("#%d  %s  p.%d  (%s)" % (id_, loc, page, tags))
+        print("    " + " ".join(snip.split()) + "\n")
+
+
+def cmd_show(args):
+    con = open_db()
+    if args.id is not None:
+        row = con.execute("SELECT book, file, page FROM pages WHERE id = ?", (args.id,)).fetchone()
+        if not row:
+            sys.exit("no page with id %d" % args.id)
+        book, file, page = row
+    else:
+        if args.book is None or args.page is None:
+            sys.exit("give BOOK PAGE or --id")
+        book, page = args.book, args.page
+        files = [r[0] for r in con.execute(
+            "SELECT DISTINCT file FROM pages WHERE book = ? ORDER BY file", (book,))]
+        if args.file:
+            files = [f for f in files if args.file.lower() in f]
+        if len(files) != 1:
+            sys.exit("Cambridge %d has files %s; pick one with --file" % (book, files))
+        file = files[0]
+    rows = con.execute(
+        "SELECT book, file, page, test, section, source, text FROM pages"
+        " WHERE book = ? AND file = ? AND page BETWEEN ? AND ? ORDER BY page",
+        (book, file, page - args.around, page + args.around)).fetchall()
+    for b, f, p, test, section, source, text in rows:
+        print("=" * 70)
+        print("Cambridge %d%s  page %d  | Test %s | %s | %s" % (
+            b, "" if f == "main" else " [%s]" % f, p, test or "?", section or "?", source))
+        print("=" * 70)
+        print(text + "\n")
+
+
+# ---------------------------------------------------------------- dictionary
+
+DICT_PDF = os.path.join(ROOT, "dictionary", "longman-ldoce.pdf")
+DICT_DB = os.path.join(ROOT, "data", "dictionary.db")
+DICT_IMG = os.path.join(ROOT, "data", "dict_img")
+# A line that starts an entry: headword (optional homograph number), then a
+# pronunciation slash, a part-of-speech label or a BrE/AmE spelling note.
+POS = r"(/|adj\b|adv\b|n\b|v\b|noun\b|verb\b|prep\b|BrE\b|AmE\b|\[)"
+
+
+def cmd_dict_build(args):
+    """Index the Longman PDF's own text layer, one record per page.
+
+    The scan's text layer is OCR: definitions and examples are readable, the
+    phonetic symbols are not. Use `define --image` to read those off the scan.
+    """
+    if not os.path.exists(DICT_PDF):
+        sys.exit("missing %s" % DICT_PDF)
+    n = page_count(DICT_PDF)
+    texts = {}
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+        futs = {ex.submit(text_layer, DICT_PDF, p): p for p in range(1, n + 1)}
+        for fut in as_completed(futs):
+            texts[futs[fut]] = fut.result()
+    tmp_db = DICT_DB + ".tmp"
+    if os.path.exists(tmp_db):
+        os.remove(tmp_db)
+    con = sqlite3.connect(tmp_db)
+    con.executescript("""
+        CREATE TABLE pages (page INTEGER PRIMARY KEY, text TEXT NOT NULL);
+        CREATE VIRTUAL TABLE pages_fts USING fts5(
+            text, content='pages', content_rowid='page', tokenize='porter unicode61');
+    """)
+    con.executemany("INSERT INTO pages VALUES (?, ?)", sorted(texts.items()))
+    con.execute("INSERT INTO pages_fts(rowid, text) SELECT page, text FROM pages")
+    con.commit()
+    con.close()
+    os.replace(tmp_db, DICT_DB)
+    print("indexed %d dictionary pages -> %s" % (n, os.path.relpath(DICT_DB, ROOT)))
+
+
+def render_page(page, dpi=300):
+    """Render a page as four close-ups (left/right column x top/bottom half),
+    sharp enough to read phonetic symbols. Returns the image paths."""
+    os.makedirs(DICT_IMG, exist_ok=True)
+    info = subprocess.run(["pdfinfo", "-f", str(page), "-l", str(page), DICT_PDF],
+                          capture_output=True, text=True).stdout
+    m = re.search(r"size:\s+([\d.]+) x ([\d.]+)", info)
+    w_pt, h_pt = (float(m.group(1)), float(m.group(2))) if m else (394.2, 651.4)
+    W, H = int(w_pt * dpi / 72), int(h_pt * dpi / 72)
+    cw, ch = W // 2 + 40, H // 2 + 60          # overlap so no line is cut in two
+    out = []
+    for name, x, y in (("left-top", 0, 0), ("left-bottom", 0, H - ch),
+                       ("right-top", W - cw, 0), ("right-bottom", W - cw, H - ch)):
+        base = os.path.join(DICT_IMG, "p%04d-%s" % (page, name))
+        if not os.path.exists(base + ".png"):
+            subprocess.run(["pdftoppm", "-r", str(dpi), "-png", "-singlefile",
+                            "-f", str(page), "-l", str(page), "-x", str(x), "-y", str(y),
+                            "-W", str(cw), "-H", str(ch), DICT_PDF, base],
+                           check=True, capture_output=True)
+        out.append(base + ".png")
+    return out
+
+
+def render_entry(page, token, dpi=300, height_pt=230):
+    """Crop the scan around one headword: its column, from the headword down.
+    Finds the headword's position with pdftotext -bbox. None if not found."""
+    r = subprocess.run(["pdftotext", "-bbox", "-f", str(page), "-l", str(page), DICT_PDF, "-"],
+                       capture_output=True, text=True).stdout
+    pm = re.search(r'<page width="([\d.]+)" height="([\d.]+)"', r)
+    if not pm:
+        return None
+    pw, ph = float(pm.group(1)), float(pm.group(2))
+    for m in re.finditer(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="[\d.]+" yMax="[\d.]+">([^<]*)</word>', r):
+        if m.group(3).strip() == token:
+            x, y = float(m.group(1)), float(m.group(2))
+            x0 = max(0, x - 12)                # headwords sit at their column's left edge
+            y0 = max(0, y - 8)
+            k = dpi / 72.0
+            os.makedirs(DICT_IMG, exist_ok=True)
+            base = os.path.join(DICT_IMG, "p%04d-%s" % (page, re.sub(r"\W+", "", token) or "entry"))
+            subprocess.run(["pdftoppm", "-r", str(dpi), "-png", "-singlefile",
+                            "-f", str(page), "-l", str(page),
+                            "-x", str(int(x0 * k)), "-y", str(int(y0 * k)),
+                            "-W", str(int(min(pw / 2 + 10, pw - x0) * k)),
+                            "-H", str(int(min(height_pt, ph - y0) * k)), DICT_PDF, base],
+                           check=True, capture_output=True)
+            return base + ".png"
+    return None
+
+
+# Headword-looking lines: a word, then (soon after) a pronunciation or a
+# part-of-speech label. Some are really example lines, but most are headwords.
+HEADLINE = re.compile(r"^\W{0,2}([A-Za-z][A-Za-z\-·‧•.:'’]*)[\d¹²³!?'’`\x22”]?\s.{0,30}?" + POS)
+
+# Words that often start an example line; they would skew a page's main letter.
+COMMON = set("the to that this there then they their these those a an and of in it is was "
+             "were you your for with be or on at by as but not he she we his her its are "
+             "have has had from which who when what if so".split())
+
+
+def alpha_check(word, pages):
+    """Return near(page) -> True if `word` belongs alphabetically on that page.
+
+    The dictionary is in alphabetical order, so each page's headwords show which
+    stretch of the alphabet it covers. Some "headword" lines are really example
+    lines that happen to look like one, so keep only the words starting with the
+    page's main letter, and look at the neighbouring pages too."""
+    from collections import Counter
+    key = lambda s: re.sub(r"[^a-z]", "", s.lower())
+    w = key(word)
+    cache = {}
+
+    def heads(p):  # sorted headwords on page p that start with its main letter
+        if p not in cache:
+            ks = []
+            for line in pages.get(p, "").splitlines():
+                m = HEADLINE.match(line.strip())
+                if m and len(key(m.group(1))) >= 2 and key(m.group(1)) not in COMMON:
+                    ks.append(key(m.group(1)))
+            top = Counter(k[0] for k in ks).most_common(2) + [(None, 0)]
+            # The main letter must clearly lead (1.5 times the runner-up); a page
+            # where none does (a usage-note page, an appendix) tells us nothing.
+            if top[0][1] >= 8 and top[0][1] >= 1.5 * top[1][1]:
+                cache[p] = sorted(k for k in ks if k[0] == top[0][0])
+            else:
+                cache[p] = []
+        return cache[p]
+
+    def edge(letter, order):
+        for p in order:
+            if heads(p) and heads(p)[0][0] == letter:
+                return p
+        return None
+
+    # The A-Z part of the book; the pages before and after are front matter
+    # and word lists, which can look like dictionary pages.
+    body_start = edge("a", sorted(pages)) or min(pages)
+    body_end = edge("z", sorted(pages, reverse=True)) or max(pages)
+
+    def pct(ks, f):
+        return ks[int(f * (len(ks) - 1))]
+
+    def near(p):
+        own = heads(p)
+        if not w or not own or own[0][0] != w[0] or not body_start <= p <= body_end:
+            return False
+        before = [k for k in heads(p - 1) if k[0] == w[0]]
+        after = [k for k in heads(p + 1) if k[0] == w[0]]
+        lo = min(own[0], pct(before, 0.1)) if len(before) >= 4 else own[0]
+        hi = max(own[-1], pct(after, 0.9)) if len(after) >= 4 else own[-1]
+        return lo <= w <= hi + "~"
+
+    return near
+
+
+def cmd_define(args):
+    if not os.path.exists(DICT_DB):
+        sys.exit("No dictionary database yet. Run: ./ielts dict-build")
+    con = sqlite3.connect(DICT_DB)
+
+    if args.page:
+        (text,) = con.execute("SELECT text FROM pages WHERE page = ?", (args.page,)).fetchone()
+        print("=== Longman, PDF page %d ===\n%s" % (args.page, text))
+        if args.image:
+            print("\nimages:\n  " + "\n  ".join(render_page(args.page)))
+        return
+
+    word = " ".join(args.word).strip()
+    if not word:
+        sys.exit("give a word, or --page N")
+    # Headwords are printed with syllable dots (fric·tion); OCR turns them into
+    # - · . : or spaces, so allow one of those between any two letters.
+    w = r"[-·‧•.:'’ ]?".join(re.escape(c) for c in word.lower())
+    # Homograph numbers (alight¹) come out of the OCR as 1 ! ? ' etc.
+    start = re.compile(r"^\W{0,2}%s[\d¹²³!?'’`\x22”]?(\s.*|)$" % w, re.I)
+    # The pronunciation's opening slash is often misread, so accept a
+    # part-of-speech label anywhere in the first stretch of the line.
+    strong = re.compile(r"^.{0,30}?%s" % POS)
+
+    pages = dict(con.execute("SELECT page, text FROM pages"))
+    near = alpha_check(word, pages)
+
+    # Score each line that starts with the word. A line can start with the word
+    # by chance (an example sentence wrapping onto a new line), so a match only
+    # counts as an entry if its page is in the right part of the alphabet.
+    hits = []  # (score, page, line index)
+    for page, text in pages.items():
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            m = start.match(line.strip())
+            if m:
+                rest = m.group(1)
+                score = 2 if strong.match(rest) else (1 if not rest.strip() else 0)
+                if near(page):
+                    score += 3
+                elif score:
+                    score = 0.5  # right word, wrong part of the alphabet
+                if score:
+                    hits.append((score, page, i))
+    hits.sort(key=lambda h: (-h[0], h[1]))
+
+    seen = set()
+    shown = 0
+    for score, page, i in hits:
+        if page in seen:
+            continue
+        seen.add(page)
+        lines = pages[page].splitlines()
+        excerpt = "\n".join(lines[i:i + args.lines])
+        label = ("entry start" if score >= 5 else "possible entry" if score >= 3
+                 else "probably not the entry: wrong part of the alphabet")
+        print("=== Longman, PDF page %d  (%s) ===" % (page, label))
+        print(excerpt + "\n")
+        if args.image:
+            token = lines[i].strip().split()[0] if lines[i].strip() else ""
+            crop = render_entry(page, token) if token else None
+            if crop:
+                print("image of this entry: %s\n" % crop)
+            else:
+                print("images (whole page in 4 parts):\n  " + "\n  ".join(render_page(page)) + "\n")
+        shown += 1
+        if shown >= args.n:
+            break
+
+    if not shown:
+        print("No headword line found for %r (the OCR may have missed it). Pages mentioning it:" % word)
+        rows = con.execute(
+            "SELECT rowid, snippet(pages_fts, 0, '[', ']', ' … ', 20) FROM pages_fts"
+            " WHERE pages_fts MATCH ? ORDER BY bm25(pages_fts) LIMIT ?",
+            ('"%s"' % word.replace('"', ""), args.n)).fetchall()
+        for page, snip in rows:
+            print("  p.%d  %s" % (page, " ".join(snip.split())))
+        if not rows:
+            print("  none — try a nearby form (e.g. the verb for an -ing word), or look at the page images")
+
+
+# ---------------------------------------------------------------- study log
+
+def load_log():
+    if not os.path.exists(PROGRESS):
+        return []
+    with open(PROGRESS) as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def parse_score(s):
+    if not s:
+        return None, None
+    m = re.match(r"^\s*(\d+)\s*/\s*(\d+)\s*$", s)
+    if not m or int(m.group(1)) > int(m.group(2)):
+        sys.exit("score must look like 6/8")
+    return int(m.group(1)), int(m.group(2))
+
+
+def cmd_log(args):
+    right, total = parse_score(args.score)
+    mistakes = []
+    for m in args.mistake or []:
+        parts = [p.strip() for p in m.split("|")]
+        if len(parts) < 4:
+            sys.exit('mistake must be "Q|gave|correct|reason[|note]", got: %s' % m)
+        if parts[3] not in REASONS:
+            sys.exit("reason %r not one of: %s" % (parts[3], ", ".join(REASONS)))
+        mistakes.append({"q": parts[0], "gave": parts[1], "correct": parts[2],
+                         "reason": parts[3], "note": "|".join(parts[4:])})
+    words = []
+    for w in args.word or []:
+        k, _, v = w.partition("=")
+        words.append({"word": k.strip(), "meaning": v.strip()})
+    entry = {
+        "date": args.date or datetime.date.today().isoformat(),
+        "book": args.book, "file": args.file, "test": args.test,
+        "section": args.section, "questions": args.questions,
+        "type": args.type, "mode": args.mode,
+        "right": right, "total": total,
+        "mistakes": mistakes, "words": words, "note": args.note,
+    }
+    os.makedirs(os.path.dirname(PROGRESS), exist_ok=True)
+    with open(PROGRESS, "a") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    print("logged: %s" % describe(entry))
+
+
+def describe(e):
+    where = "Cambridge %s" % e["book"]
+    if e.get("file"):
+        where += " [%s]" % e["file"]
+    if e.get("test"):
+        where += " Test %s" % e["test"]
+    if e.get("section"):
+        where += " %s" % e["section"]
+    if e.get("questions"):
+        where += " Q%s" % e["questions"]
+    score = "%d/%d" % (e["right"], e["total"]) if e.get("total") else "no score"
+    return "%s  %s  (%s, %s, %s)" % (e["date"], where, e.get("type") or "?", e["mode"], score)
+
+
+def pct(r, t):
+    return "%3d%%" % round(100.0 * r / t) if t else "  - "
+
+
+def cmd_progress(args):
+    log = load_log()
+    if not log:
+        print("No practice logged yet.")
+        return
+    scored = [e for e in log if e.get("total")]
+    r = sum(e["right"] for e in scored)
+    t = sum(e["total"] for e in scored)
+    print("STUDY LOG — %d set%s since %s, %d scored: %d/%d right (%s)\n" % (
+        len(log), "" if len(log) == 1 else "s", log[0]["date"], len(scored), r, t, pct(r, t).strip()))
+
+    recent = log if not args.brief else log[-5:]
+    print("Sets practised%s:" % (" (last 5)" if args.brief else ""))
+    for e in recent:
+        print("  " + describe(e))
+
+    by_type = {}
+    for e in scored:
+        k = e.get("type") or "?"
+        a = by_type.setdefault(k, [0, 0])
+        a[0] += e["right"]
+        a[1] += e["total"]
+    if by_type:
+        print("\nAccuracy by question type (weakest first):")
+        for k, (rr, tt) in sorted(by_type.items(), key=lambda kv: kv[1][0] / kv[1][1]):
+            print("  %s  %d/%d  %s" % (pct(rr, tt), rr, tt, k))
+
+    all_m = [(e, m) for e in log for m in e.get("mistakes", [])]
+    if all_m:
+        counts = {}
+        for _, m in all_m:
+            counts[m["reason"]] = counts.get(m["reason"], 0) + 1
+        print("\nWhy answers go wrong (most common first):")
+        for k, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+            print("  %2d  %-11s %s" % (n, k, REASONS[k]))
+        print("\nRecent mistakes:")
+        for e, m in all_m[-(5 if args.brief else 12):]:
+            print("  C%s T%s Q%s: wrote %r, answer %r — %s%s" % (
+                e["book"], e.get("test") or "?", m["q"], m["gave"], m["correct"],
+                m["reason"], (" (%s)" % m["note"]) if m.get("note") else ""))
+
+    words = [w for e in log for w in e.get("words", [])]
+    if words:
+        n = 10 if args.brief else 30
+        print("\nWords to review (latest %d of %d):" % (min(n, len(words)), len(words)))
+        for w in words[-n:]:
+            print("  %-16s %s" % (w["word"], w["meaning"]))
+
+    notes = [(e["date"], e["note"]) for e in log if e.get("note")]
+    if notes:
+        print("\nNotes:")
+        for d, n in notes[-(3 if args.brief else 10):]:
+            print("  %s  %s" % (d, n))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("extract", help="extract page text (OCR scanned pages)")
+    s.add_argument("--book", type=int, nargs="*", help="only these book numbers")
+    s.add_argument("-j", "--jobs", type=int, help="parallel pages (default: all CPU cores)")
+    s.set_defaults(fn=cmd_extract)
+
+    s = sub.add_parser("build", help="build the search database")
+    s.set_defaults(fn=cmd_build)
+
+    s = sub.add_parser("status", help="extraction progress per book")
+    s.set_defaults(fn=cmd_status)
+
+    s = sub.add_parser("search", help="full-text search")
+    s.add_argument("query", nargs="+")
+    s.add_argument("--book", type=int, nargs="*")
+    s.add_argument("--file", help="e.g. academic, general, test-2, answer")
+    s.add_argument("--test", type=int)
+    s.add_argument("--section", help="listening/reading/writing/speaking/answer key/audioscript")
+    s.add_argument("-n", type=int, default=8, help="max results")
+    s.add_argument("--words", type=int, default=30, help="snippet length")
+    s.set_defaults(fn=cmd_search)
+
+    s = sub.add_parser("show", help="print full page text")
+    s.add_argument("book", type=int, nargs="?")
+    s.add_argument("page", type=int, nargs="?")
+    s.add_argument("--file")
+    s.add_argument("--id", type=int)
+    s.add_argument("--around", type=int, default=0, help="also show N pages before/after")
+    s.set_defaults(fn=cmd_show)
+
+    s = sub.add_parser("dict-build", help="index the Longman dictionary PDF")
+    s.set_defaults(fn=cmd_dict_build)
+
+    s = sub.add_parser("define", help="look a word up in Longman (LDOCE)")
+    s.add_argument("word", nargs="*")
+    s.add_argument("-n", type=int, default=2, help="max entries/pages to show")
+    s.add_argument("--lines", type=int, default=40, help="lines of text after the headword")
+    s.add_argument("--page", type=int, help="print one full PDF page instead")
+    s.add_argument("--image", action="store_true",
+                   help="also render the page as a PNG (read pronunciation off the scan)")
+    s.set_defaults(fn=cmd_define)
+
+    s = sub.add_parser("log", help="record one practice set",
+                       epilog="mistake reasons: " + ", ".join(REASONS))
+    s.add_argument("--book", type=int, required=True)
+    s.add_argument("--file", help="academic / general-training / test-2 ... when the book has several")
+    s.add_argument("--test", type=int)
+    s.add_argument("--section", help="reading / listening / writing / speaking")
+    s.add_argument("--questions", help='e.g. "1-8"')
+    s.add_argument("--type", help='question type, e.g. "summary completion (word box)"')
+    s.add_argument("--mode", default="practice", choices=["practice", "walkthrough", "review"],
+                   help="practice = student tried first; walkthrough = answers explained without an attempt")
+    s.add_argument("--score", help='e.g. "6/8" (leave out for a walkthrough)')
+    s.add_argument("--mistake", action="append",
+                   help='"Q|what student wrote|correct answer|reason[|note]" (repeat per mistake)')
+    s.add_argument("--word", action="append", help='"tinder=dry material that catches fire easily" (repeat)')
+    s.add_argument("--note", help="anything worth remembering next session")
+    s.add_argument("--date", help="YYYY-MM-DD (default today)")
+    s.set_defaults(fn=cmd_log)
+
+    s = sub.add_parser("progress", help="show the study log summary")
+    s.add_argument("--brief", action="store_true", help="short version for the start of a session")
+    s.set_defaults(fn=cmd_progress)
+
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

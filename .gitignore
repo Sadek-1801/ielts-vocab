@@ -1,0 +1,13 @@
+# Book files (copyrighted, large) — rebuilt locally by scripts/link-books.sh
+books/
+data/
+dictionary/*.pdf
+
+# Personal study log — stays on this computer only
+progress/
+
+# Built by scripts/build-vocab-page.py (GitHub Actions builds it too)
+site/
+
+__pycache__/
+.claude/settings.local.json

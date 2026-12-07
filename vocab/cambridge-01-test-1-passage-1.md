@@ -1,0 +1,240 @@
+# Vocabulary — "A spark, a flint: How fire leapt to life"
+Cambridge IELTS 1 · Test 1 · Reading Passage 1 · PDF pages 26–27
+
+**Dictionary:** Longman Dictionary of Contemporary English (New Edition for Advanced Learners), your copy `dictionary/longman-ldoce.pdf`.
+**p.N** = Longman PDF page, read from the printed scan. ***(mine)*** = Longman shows nothing for this part; it's my addition.
+**Pronunciation:** British first; after **$** is American. Longman's special vowel **ɪ̈** means you can say /ɪ/ or /ə/.
+
+---
+
+## 1. divine — *adjective* · p.512
+**Passage:** "To early man, fire was a **divine** gift randomly delivered in the form of lightning…"
+1. **Word:** divine
+2. **Meaning:** coming from or relating to God or a god
+3. **Pronunciation:** /dɪ̈ˈvaɪn/
+4. **Word family:** divinely *adv* · divinity *n* (a god) · (divine *v* = to guess — a different word)
+5. **Synonyms / antonyms:** *(mine)* holy, sacred, heavenly / human, earthly
+6. **Collocations:** divine intervention / providence / revelation / guidance · divine power · divine love
+7. **Examples:** *faith in divine providence* · *a divinely inspired idea* · *(mine)* Many ancient people believed that lightning was a sign of divine anger.
+
+## 2. alight — *adjective* [not before noun] · p.59
+**Passage:** "…the earliest peoples probably stored fire by keeping slow burning logs **alight**…"
+1. **Word:** alight
+2. **Meaning:** burning
+3. **Pronunciation:** /əˈlaɪt/
+4. **Word family:** *(mine)* light *v*, lit *adj* · (alight *v*, formal = to land / get off a vehicle — a different word)
+5. **Synonyms / antonyms:** on fire, ablaze, burning (Longman's BURN box, p.233) / *(mine)* out, extinguished
+6. **Collocations:** set sth alight · *(mine)* keep sth alight
+7. **Examples:** *The car was set alight and pushed over a hill.* · *The car had been deliberately set on fire.*
+   - **Longman note:** *alight* is mostly used in journalism and literature; in everyday English people say **on fire**.
+
+## 3. friction — *noun* · p.717
+**Passage:** "…the earliest method of making fire was through **friction**."
+1. **Word:** friction
+2. **Meaning (passage):** [U] when one surface rubs against another · also: [U] *technical* the natural force that stops one surface sliding easily over another · [C,U] disagreement or unfriendliness between people
+3. **Pronunciation:** /ˈfrɪkʃən/
+4. **Word family:** *(mine)* frictional *adj*, frictionless *adj*
+5. **Synonyms / antonyms:** SYN **tension** (for the "disagreement" meaning) · *(mine)* rubbing / harmony (opposite of the disagreement meaning)
+6. **Collocations:** reduce friction · cause/create friction · a source of friction · friction between/with sb
+7. **Examples:** *Check your rope frequently, as friction against the rock can wear it away.* · *Putting oil on both surfaces reduces friction.*
+
+## 4. brisk / briskly — *adjective / adverb* · p.220–221
+**Passage:** "…insert a wooden drill in a round hole and rotate it **briskly** between their palms."
+1. **Word:** brisk → **briskly**
+2. **Meaning:** quick and full of energy
+3. **Pronunciation:** /brɪsk/ · briskly /ˈbrɪskli/ *(mine — Longman prints no separate one)*
+4. **Word family:** brisk *adj* · briskly *adv* · briskness *n* [U]
+5. **Synonyms / antonyms:** quick, rapid, swift, speedy, hurried, hasty (Longman's FAST box, p.640) / *(mine)* slow, leisurely, sluggish
+6. **Collocations:** a brisk walk · a brisk pace · do a brisk trade (= sell a lot) · a brisk tone
+7. **Examples:** *They set off at a brisk pace.* · *They walked briskly.*
+
+## 5. rotate — *verb* [I,T] · p.1554
+**Passage:** "…rotate it briskly between their palms."
+1. **Word:** rotate
+2. **Meaning:** to turn with a circular movement around a central point, or to make something do this
+3. **Pronunciation:** /rəʊˈteɪt $ ˈroʊteɪt/
+4. **Word family:** rotation *n* /rəʊˈteɪʃən/ (p.1555) · crop rotation · *(mine)* rotary *adj*
+5. **Synonyms / antonyms:** SYN **revolve**, → **spin** · *(mine)* turn / no real opposite
+6. **Collocations:** rotate on its axis · rotate jobs · rotate crops
+7. **Examples:** *The Earth rotates on its axis once every 24 hours.* · *Rotate the pan halfway through the baking time.*
+
+## 6. percussion — *noun* [U] · p.1324
+**Passage:** "**Percussion** methods of fire-lighting date back to Paleolithic times…"
+1. **Word:** percussion
+2. **Meaning (passage):** *formal* the sound or effect of two things hitting each other with great force · also: drums, bells etc that you play by hitting them
+3. **Pronunciation:** /pəˈkʌʃən $ pər-/
+4. **Word family:** percussionist *n* · percussive *adj*
+5. **Synonyms / antonyms:** *(mine)* striking, impact / —
+6. **Collocations:** percussion instruments · on percussion · the percussion section
+7. **Examples:** *Tonight we have Paul Duke on percussion.* · *(mine)* Early people made sparks by percussion, striking one hard stone against another.
+
+## 7. flint — *noun* · p.681
+**Passage:** "…chipping **flints** produced sparks." / "…steel, flint and tinder…"
+1. **Word:** flint
+2. **Meaning:** [U] a type of smooth hard stone that makes a small flame when you hit it with steel · [C] a piece of this stone, or a small piece of metal that does the same
+3. **Pronunciation:** /flɪnt/
+4. **Word family:** flinty *adj* (like flint; or showing no emotion)
+5. **Synonyms / antonyms:** *(mine)* — none in common use
+6. **Collocations:** *(mine)* flint and steel · flint tools · strike a flint
+7. **Examples:** *(mine)* Stone Age people made knives from flint. · *(mine)* He struck the flint against the steel until a spark appeared.
+
+## 8. tinder — *noun* [U] · p.1887
+**Passage:** "…the combination of steel, flint and **tinder** remained the main method…"
+1. **Word:** tinder
+2. **Meaning:** dry material that burns easily and can be used for lighting fires
+3. **Pronunciation:** /ˈtɪndə $ -ər/
+4. **Word family:** tinderbox *n* · tinder-dry *adj*
+5. **Synonyms / antonyms:** *(mine)* kindling / —
+6. **Collocations:** tinder-dry · *(mine)* dry tinder
+7. **Examples:** *The whole forest is tinder-dry.* · *The area is a tinderbox that could again plunge the country into civil war.*
+
+## 9. revolutionise — *verb* [T] · AWL · p.1533
+**Passage:** "Fire-lighting was **revolutionised** by the discovery of phosphorus…"
+1. **Word:** revolutionize (also **-ise** BrE)
+2. **Meaning:** to completely change the way people do something or think about something
+3. **Pronunciation:** /ˌrevəˈluːʃənaɪz/
+4. **Word family:** revolution *n* · revolutionary *adj, n*
+5. **Synonyms / antonyms:** *(mine)* transform, change completely / preserve, maintain
+6. **Collocations:** revolutionise the treatment of… · *(mine)* completely revolutionise · revolutionise the way we…
+7. **Examples:** *New technology is going to revolutionize everything we do.* · *His work revolutionized the treatment of this disease.*
+
+## 10. isolate — *verb* [T] · AWL · p.951
+**Passage:** "…phosphorus, **isolated** in 1669 by a German alchemist…"
+1. **Word:** isolate
+2. **Meaning (passage):** *technical* to separate a substance, disease etc from other substances so that it can be studied · also: to separate one person, group or thing from others
+3. **Pronunciation:** /ˈaɪsəleɪt/
+4. **Word family:** isolated *adj* · isolation *n* · isolationist
+5. **Synonyms / antonyms:** *(mine)* separate, extract / combine, mix
+6. **Collocations:** isolate sth from sth · isolate sb from sb
+7. **Examples:** *The hepatitis B virus has been isolated from breast milk.* · *New born babies must be isolated from possible contamination.*
+
+## 11. transmute — *verb* [T + into] · *formal* · p.1912
+**Passage:** "…a German alchemist trying to **transmute** silver into gold."
+1. **Word:** transmute
+2. **Meaning:** to change one substance or type of thing into another
+3. **Pronunciation:** /trænzˈmjuːt $ træns-/
+4. **Word family:** transmutation *n* /ˌtrænzmjuːˈteɪʃən/
+5. **Synonyms / antonyms:** *(mine)* transform, convert / —
+6. **Collocations:** transmute sth into sth
+7. **Examples:** *(mine)* Alchemists tried to transmute cheap metals into gold. · *(mine)* She transmuted her anger into energy for her work.
+
+## 12. combustible (→ combustibility) — *adjective* · p.341
+**Passage:** "Impressed by the element's **combustibility**…"
+1. **Word:** combustible · *(mine)* combustibility *n* = how easily something burns (not printed in Longman)
+2. **Meaning:** able to burn easily
+3. **Pronunciation:** /kəmˈbʌstɪ̈bəl/
+4. **Word family:** combustion *n* /kəmˈbʌstʃən/ (the process of burning) · combustion chamber · *(mine)* combustibility
+5. **Synonyms / antonyms:** *(mine)* flammable, inflammable / non-combustible, fireproof
+6. **Collocations:** combustible material / gas
+7. **Examples:** *(mine)* Keep combustible materials away from the cooker. · *(mine)* Dry grass is highly combustible in summer.
+
+## 13. inflammable — *adjective* · *formal* · p.919
+**Passage:** "…but the results were dangerously **inflammable**."
+1. **Word:** inflammable
+2. **Meaning:** inflammable materials or substances will start to burn very easily
+3. **Pronunciation:** /ɪnˈflæməbəl/
+4. **Word family:** flammable *adj* (p.675) · nonflammable *adj* · *(mine)* inflame *v*
+5. **Synonyms / antonyms:** SYN **flammable** · OPP **nonflammable**
+6. **Collocations:** highly inflammable · inflammable language (= language that makes people angry)
+7. **Examples:** *Petrol is highly inflammable.* · *Caution! Highly flammable liquid.*
+   - ⚠️ **Trap** *(mine)*: in- here does **not** mean "not". *Inflammable* and *flammable* mean the **same** thing.
+
+## 14. quest — *noun* [C] · *literary* · p.1457
+**Passage:** "The **quest** for a practical match really began after 1781…"
+1. **Word:** quest
+2. **Meaning:** a long search for something that is difficult to find
+3. **Pronunciation:** /kwest/
+4. **Word family:** *(mine)* — (no common related forms)
+5. **Synonyms / antonyms:** *(mine)* search, pursuit, hunt / —
+6. **Collocations:** quest for sth · in quest of sth · the quest for peace / truth / happiness
+7. **Examples:** *World leaders are now united in their quest for peace.* · *They journeyed to the distant Molucca islands in quest of spices.*
+
+## 15. hazardous — *adjective* · p.826
+**Passage:** "An even more **hazardous** device, popular in America…"
+1. **Word:** hazardous
+2. **Meaning:** dangerous, especially to people's health or safety
+3. **Pronunciation:** /ˈhæzədəs $ -zər-/
+4. **Word family:** hazmat *n* (hazardous materials) · *(mine)* hazard *n*
+5. **Synonyms / antonyms:** dangerous, risky, unsafe, treacherous, perilous, high-risk (DANGEROUS box, p.443) · harmful, damaging, toxic (HARMFUL box, p.820) / *(mine)* safe, harmless
+6. **Collocations:** hazardous to health · hazardous waste · hazardous chemicals · hazardous occupations
+7. **Examples:** *The chemicals in paint can be hazardous to health.* · *The expedition was extremely hazardous.*
+
+## 16. succumb — *verb* [I] · *formal* · p.1797
+**Passage:** "…match-makers exposed to its fumes **succumbed** to necrosis…"
+1. **Word:** succumb
+2. **Meaning (passage):** if you succumb to an illness, you become very ill or die of it · also: to stop opposing someone or something stronger than you, and let them take control
+3. **Pronunciation:** /səˈkʌm/ (the **b** is silent)
+4. **Word family:** *(mine)* — none in common use
+5. **Synonyms / antonyms:** SYN **give in** · *(mine)* resist, withstand
+6. **Collocations:** succumb to an illness · succumb to pressure · succumb to temptation
+7. **Examples:** *About 400,000 Americans succumb each year to smoking-related illnesses.* · *Gina succumbed to temptation and had a second serving of cake.*
+
+## 17. toxic → non-toxic — *adjective* · p.1904–1905
+**Passage:** "…Pasch had discovered **non-toxic** red or amorphous phosphorus…"
+1. **Word:** toxic (non-toxic = not poisonous)
+2. **Meaning:** containing poison, or caused by poisonous substances
+3. **Pronunciation:** /ˈtɒksɪk $ ˈtɑːk-/
+4. **Word family:** toxicity *n* · toxin *n* · toxicology *n* · toxic waste *n*
+5. **Synonyms / antonyms:** harmful, hazardous, damaging (HARMFUL box, p.820) · *(mine)* poisonous / non-toxic, harmless
+6. **Collocations:** toxic waste · toxic chemicals/substances/fumes/gases · highly toxic
+7. **Examples:** *Toxic chemicals were spilled into the river.* · *The metal has a relatively low toxicity to humans.*
+
+## 18. compatriot — *noun* [C] · p.355
+**Passage:** "…exploited commercially by Pasch's **compatriot** J E Lundstrom in 1885."
+1. **Word:** compatriot
+2. **Meaning:** someone who was born in or is a citizen of the same country as someone else
+3. **Pronunciation:** /kəmˈpætriət $ -ˈpeɪt-/
+4. **Word family:** *(mine)* patriot, patriotic (same root)
+5. **Synonyms / antonyms:** SYN **countryman** · *(mine)* foreigner
+6. **Collocations:** sb's compatriot
+7. **Examples:** *Schmidt defeated his compatriot Hausmann in the quarter final.* · *(mine)* The Swedish chemist's idea was developed by his compatriot.
+
+## 19. lag (behind) — *verb* [I,T] · p.992
+**Passage:** "America **lagged behind** Europe in match technology and safety standards."
+1. **Word:** lag (lagged, lagging) → **lag behind**
+2. **Meaning:** to move or develop more slowly than others
+3. **Pronunciation:** /læɡ/
+4. **Word family:** lag *n* (a delay: a time lag) · jet lag · laggard *n*
+5. **Synonyms / antonyms:** *(mine)* fall behind, trail / lead, keep up with, overtake
+6. **Collocations:** lag behind sb/sth · a time lag · jet lag
+7. **Examples:** *She stopped to wait for Ian who was lagging behind.* · *Britain is lagging behind the rest of Europe.*
+
+## 20. prevail / prevailing — *verb* [I] *formal* / *adjective* · p.1407
+**Passage:** "…the different climatic conditions **prevailing** in America…"
+1. **Word:** prevail → prevailing. In the passage it is the **verb** *prevail* in its *-ing* form.
+2. **Meaning:** prevail = if a belief, custom or situation prevails, it exists among a group of people at a certain time · prevailing = existing or accepted in a particular place or at a particular time
+3. **Pronunciation:** /prɪˈveɪl/ · /prɪˈveɪlɪŋ/
+4. **Word family:** prevail *v* · prevailing *adj* · prevalent *adj* · *(mine)* prevalence *n*
+5. **Synonyms / antonyms:** SYN **current** (for prevailing) · *(mine)* rare, outdated
+6. **Collocations:** prevail in/among · common sense prevails · the prevailing mood/conditions · the prevailing wind
+7. **Examples:** *the economic conditions which prevail in England and Wales* · *The prevailing mood of public opinion remained hostile.*
+
+## 21. pioneer — *verb* [T] · p.1348
+**Passage:** "In 1892 the Diamond Match Company **pioneered** book matches."
+1. **Word:** pioneer
+2. **Meaning:** to be the first person to do, invent, or use something
+3. **Pronunciation:** /ˌpaɪəˈnɪə $ -ˈnɪr/
+4. **Word family:** pioneer *n* · pioneering *adj*
+5. **Synonyms / antonyms:** *(mine)* introduce, launch, be the first to / follow, copy, imitate
+6. **Collocations:** be pioneered by sb · a pioneer of/in sth · pioneering work/research/efforts
+7. **Examples:** *The new cancer treatment was pioneered in the early eighties by Dr Sylvia Bannerjee.* · *John Whitney was a pioneer of computer animation.*
+
+## 22. smoulder — *verb* [I] · BrE (smolder AmE) · p.1696
+**Passage:** "…prevent the match from **smouldering** after it has been blown out."
+1. **Word:** smoulder
+2. **Meaning:** if something such as wood smoulders, it burns slowly without a flame
+3. **Pronunciation:** /ˈsməʊldə $ ˈsmoʊldər/
+4. **Word family:** smouldering *adj*
+5. **Synonyms / antonyms:** burn, be alight, be on fire (BURN box, p.233) · *(mine)* blaze (burn with big flames), go out
+6. **Collocations:** smoulder with resentment/anger · a smouldering cigarette
+7. **Examples:** *A cigarette smouldered in the ashtray.* · *She had spent the evening smouldering with resentment.*
+
+## 23. exploit — *verb* [T] · AWL · p.614
+**Passage:** "…a development **exploited** commercially by Pasch's compatriot…"
+1. **Word:** exploit
+2. **Meaning (passage):** to use something fully and effectively · also: to develop and use minerals, forests, oil etc for business · to treat someone unfairly (disapproving)
+3. **Pronunciation:** /ɪkˈsplɔɪt/ (verb) · exploit *n* (a brave adventure) = /ˈeksplɔɪt/
+4. **Word family:** exploitation *n* · exploitable *adj* · exploiter *n*
+5. **Synonyms / antonyms:** *(mine)* use, make use of, utilise / waste, neglect
+6. **Collocations:** exploit the potential of sth · exploit resources · commercial exploitation
+7. **Examples:** *The new TV companies are fully exploiting the potential of satellite transmission.* · *the urgent need to exploit the resources of the Irish Sea*

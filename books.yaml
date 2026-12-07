@@ -1,0 +1,193 @@
+# Cambridge IELTS 1-20 — the book catalog.
+# Files live in books/<book_id>/ (gitignored). Build or refresh with:
+#   ./scripts/link-books.sh
+#
+# module: academic | general | both     (1-14 are the older Academic-first editions)
+# files:  paths relative to books/<book_id>/
+# audio:  books/<book_id>/audio/ — listening tracks, original file names
+
+books:
+  - book_id: cambridge-ielts-01
+    title: "Cambridge IELTS 1"
+    number: 1
+    module: academic
+    files:
+      - "Cambridge IELTS 01.epub"
+      - "Cambridge IELTS 01.pdf"
+    audio_tracks: 4
+
+  - book_id: cambridge-ielts-02
+    title: "Cambridge IELTS 2"
+    number: 2
+    module: academic
+    files:
+      - "Cambridge IELTS 02.pdf"
+    audio_tracks: 4
+
+  - book_id: cambridge-ielts-03
+    title: "Cambridge IELTS 3"
+    number: 3
+    module: academic
+    files:
+      - "Cambridge IELTS 03.pdf"
+    audio_tracks: 4
+
+  - book_id: cambridge-ielts-04
+    title: "Cambridge IELTS 4"
+    number: 4
+    module: academic
+    files:
+      - "Cambridge IELTS 04 - Answer Key.pdf"
+      - "Cambridge IELTS 04 - Test 1.pdf"
+      - "Cambridge IELTS 04 - Test 2.pdf"
+      - "Cambridge IELTS 04 - Test 3.pdf"
+      - "Cambridge IELTS 04 - Test 4.pdf"
+    audio_tracks: 16
+    notes: "Split into one PDF per test, plus a separate answer key."
+
+  - book_id: cambridge-ielts-05
+    title: "Cambridge IELTS 5"
+    number: 5
+    module: academic
+    files:
+      - "Cambridge IELTS 05.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-06
+    title: "Cambridge IELTS 6"
+    number: 6
+    module: academic
+    files:
+      - "Cambridge IELTS 06 - Answers.pdf"
+      - "Cambridge IELTS 06 - Test 1.pdf"
+      - "Cambridge IELTS 06 - Test 2.pdf"
+      - "Cambridge IELTS 06 - Test 4.pdf"
+    audio_tracks: 16
+    notes: "Split into one PDF per test. Test 3 PDF is missing from the source (its audio is present)."
+
+  - book_id: cambridge-ielts-07
+    title: "Cambridge IELTS 7"
+    number: 7
+    module: academic
+    files:
+      - "Cambridge IELTS 07.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-08
+    title: "Cambridge IELTS 8"
+    number: 8
+    module: academic
+    files:
+      - "Cambridge IELTS 08.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-09
+    title: "Cambridge IELTS 9"
+    number: 9
+    module: academic
+    files:
+      - "Cambridge IELTS 09.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-10
+    title: "Cambridge IELTS 10"
+    number: 10
+    module: academic
+    files:
+      - "Cambridge IELTS 10.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-11
+    title: "Cambridge IELTS 11"
+    number: 11
+    module: academic
+    files:
+      - "Cambridge IELTS 11.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-12
+    title: "Cambridge IELTS 12"
+    number: 12
+    module: academic
+    files:
+      - "Cambridge IELTS 12.pdf"
+    audio_tracks: 16
+    notes: "Tests are numbered 5-8 inside the book (Cambridge's own numbering), so the audio is too."
+
+  - book_id: cambridge-ielts-13
+    title: "Cambridge IELTS 13"
+    number: 13
+    module: academic
+    files:
+      - "Cambridge IELTS 13.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-14
+    title: "Cambridge IELTS 14"
+    number: 14
+    module: academic
+    files:
+      - "Cambridge IELTS 14 - Transcripts.pdf"
+      - "Cambridge IELTS 14.pdf"
+    audio_tracks: 15
+    notes: "Test 1 Section 1 audio is missing from the source. Transcripts come as a separate PDF."
+
+  - book_id: cambridge-ielts-15
+    title: "Cambridge IELTS 15"
+    number: 15
+    module: both
+    files:
+      - "Cambridge IELTS 15 Academic.pdf"
+      - "Cambridge IELTS 15 General Training.epub"
+      - "Cambridge IELTS 15 General Training.pdf"
+    audio_tracks: 16
+    notes: "Two editions: Academic and General Training. They share one set of listening audio."
+
+  - book_id: cambridge-ielts-16
+    title: "Cambridge IELTS 16"
+    number: 16
+    module: academic
+    files:
+      - "Cambridge IELTS 16 Academic.epub"
+      - "Cambridge IELTS 16 Academic.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-17
+    title: "Cambridge IELTS 17"
+    number: 17
+    module: academic
+    files:
+      - "Cambridge IELTS 17 Academic.epub"
+      - "Cambridge IELTS 17 Academic.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-18
+    title: "Cambridge IELTS 18"
+    number: 18
+    module: academic
+    files:
+      - "Cambridge IELTS 18.epub"
+      - "Cambridge IELTS 18.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-19
+    title: "Cambridge IELTS 19"
+    number: 19
+    module: academic
+    files:
+      - "Cambridge IELTS 19 Academic.epub"
+      - "Cambridge IELTS 19 Academic.pdf"
+    audio_tracks: 16
+
+  - book_id: cambridge-ielts-20
+    title: "Cambridge IELTS 20"
+    number: 20
+    module: academic
+    files:
+      - "Cambridge IELTS 20 - Test 1.pdf"
+      - "Cambridge IELTS 20 - Test 2.pdf"
+      - "Cambridge IELTS 20 - Test 3.pdf"
+      - "Cambridge IELTS 20 - Test 4.pdf"
+    audio_tracks: 16
+    notes: "Split into one PDF per test."
+

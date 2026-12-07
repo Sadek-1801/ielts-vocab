@@ -1,0 +1,97 @@
+# IELTS — Cambridge IELTS 1-20 study helper
+
+The user asks IELTS questions (a reading answer, why an answer is right, a
+listening transcript line, a writing task, a sample answer...). Answer them
+**from the books**, not from memory.
+
+Book catalog: `books.yaml` · details and gaps: `docs/books.md`.
+The audio in `books/*/audio/` is not used.
+
+## Memory between sessions — do this every time
+
+- **Start of a session / first IELTS question:** run `./ielts progress --brief` to
+  see what the student has practised, their weak spots and words to review.
+- **Teaching a question set** (practice, "walk me through", "explain the answers"):
+  use the `tutor` skill (`.claude/skills/tutor/`). It holds the full routine.
+- **After every set:** record it with `./ielts log ...` (score, each mistake and
+  why, new words). The log is `progress/log.jsonl` — never edit or delete it by hand.
+
+## Teaching rules (the student asked for these)
+
+- **They try first.** Show the question, set it up, then wait for their answers.
+  Never put the answers at the top. Only explain straight away if they ask for it.
+- **Show the full question** from the book (instructions, word limit, every item,
+  the word box) and the PDF page so they can open it.
+- **Teach the method, don't just name it:** sort a word box by grammar type,
+  say what kind of word each gap needs, list the scan keywords for each question.
+- **Explain hard words** from the passage in plain English.
+- **Give a time budget** (reading: 20 min per passage).
+- **For every wrong answer:** quote the proving sentence, show the paraphrase pair,
+  and name *why* it went wrong (paraphrase, distractor, grammar...).
+- **End with 1–3 takeaways from their own mistakes**, and suggest the next set.
+
+## How to answer a question
+
+1. Search the database:
+   `./ielts search <words> [--book 15] [--test 2] [--section "answer key"] [-n 8]`
+   - Sections: listening, reading, writing, speaking, answer key, audioscript, sample answers.
+     These labels are *best guesses* — if a filtered search finds nothing, drop the filter.
+   - Use distinctive words from the passage or question, not the whole sentence.
+   - Cambridge 12 numbers its tests 5-8. Cambridge 15 has two files: `--file academic` / `--file general`.
+2. Read the full page(s) before answering: `./ielts show --id <id> [--around 1]`
+   or `./ielts show <book> <page> [--file ...]`.
+3. For "what is the answer / why": find the question page, the **answer key** page,
+   and the passage or **audioscript** text that proves it. Quote the proving sentence.
+4. Always say where it came from: *Cambridge 15 Academic, Test 2, Reading, Q14 — PDF page 47*.
+5. Many pages are OCR (text read from a scanned image, marked `OCR` in results) and
+   may have small spelling slips. If the answer key text looks garbled, say so rather than guess.
+   Known OCR weak spot: answer keys laid out in columns can lose their question
+   numbers (e.g. Cambridge 7 listening: answers in order, numbers missing). Count
+   along from a number that survived, and cross-check with the passage/audioscript.
+   Cambridge 20's PDFs are a Chinese-annotated edition with no answer key found —
+   work the answer out from the passage and say it isn't from an official key.
+6. If the books don't contain it, say that plainly, then give general advice
+   clearly labelled as *not from the books*.
+
+Explain in plain, easy English.
+
+## Word meanings — use the Longman dictionary (LDOCE, "New Edition for Advanced Learners")
+
+The student's own copy: `dictionary/longman-ldoce.pdf` (2,120 pages), indexed in
+`data/dictionary.db`. Use it as the **one dictionary** for vocabulary — never
+answer word questions from memory when the dictionary has the word.
+
+- `./ielts define <word> --image` → the entry text (OCR) + a cropped image of the
+  printed entry. **Read the image** for pronunciation, stress, labels and exact
+  wording: the OCR text garbles phonetic symbols (`/frkfen/` = /ˈfrɪkʃən/).
+- If the headword isn't found (OCR missed it), the command lists pages that
+  mention the word; open one with `./ielts define --page N --image` (4 close-ups).
+- Long entries / nearby THESAURUS or COLLOCATIONS boxes may run past the crop:
+  check the page close-ups.
+- Cite **PDF page numbers** (printed page numbers drift: +18 early, +34 later).
+
+Vocabulary format the student wants, per word: 1 the word · 2 simple meaning ·
+3 pronunciation (BrE, $ AmE) · 4 word family · 5 synonyms & antonyms ·
+6 collocations · 7 two example sentences — each with the Longman page.
+Where Longman shows nothing for a part, say so and add your own, clearly
+labelled *(not in Longman — my addition)*. Show the sentence from the IELTS
+passage too, so the word is learnt in context. Save each finished list in
+`vocab/` (one file per passage) and log the words with `./ielts log --word`.
+Check `vocab/` first — a passage may already be done.
+
+**Word Bank site (GitHub Pages)** shows every `vocab/*.md` list as a flashcard +
+dictionary page. After adding or changing a vocab file:
+1. `./scripts/build-vocab-page.py` → writes `site/index.html` to check locally
+   (design: `scripts/vocab-page.html`; keep the vocab file format the same).
+2. Commit and push to `main`. The GitHub Actions workflow
+   (`.github/workflows/pages.yml`) rebuilds the site and publishes it.
+The repo is public: never commit `books/`, `data/`, `dictionary/*.pdf` or
+`progress/` (the study log stays on this computer).
+
+## Maintaining the database
+
+- `./scripts/link-books.sh` — rebuild `books/` (hard links to ~/Downloads/ielts).
+- `./ielts extract` — pull text from every PDF page; OCRs scanned pages (needs `tesseract`).
+  Cached per page in `data/text/`, so it resumes where it stopped.
+- `./ielts build` — rebuild `data/ielts.db` (SQLite full-text search) from the cache.
+- `./ielts status` — progress per book.
