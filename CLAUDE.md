@@ -79,11 +79,12 @@ passage too, so the word is learnt in context. Save each finished list in
 `vocab/` (one file per passage) and log the words with `./ielts log --word`.
 Check `vocab/` first — a passage may already be done.
 
-**Word Bank site (GitHub Pages)** shows every `vocab/*.md` list as a flashcard +
+**Word Bank site** (https://sadek-1801.github.io/ielts-vocab/, repo Sadek-1801/ielts-vocab) shows every `vocab/*.md` list as a flashcard +
 dictionary page. After adding or changing a vocab file:
 1. `./scripts/build-vocab-page.py` → writes `site/index.html` to check locally
    (design: `scripts/vocab-page.html`; keep the vocab file format the same).
-2. Commit and push to `main`. The GitHub Actions workflow
+2. Commit on a separate branch and push it (never push to `main`; the user merges).
+   Once it is merged into `main`, the GitHub Actions workflow
    (`.github/workflows/pages.yml`) rebuilds the site and publishes it.
 The repo is public: never commit `books/`, `data/`, `dictionary/*.pdf` or
 `progress/` (the study log stays on this computer).
