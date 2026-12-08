@@ -95,9 +95,10 @@ Check `vocab/` first — a passage may already be done.
 dictionary page. After adding or changing a vocab file:
 1. `./scripts/build-vocab-page.py` → writes `site/index.html` to check locally
    (design: `scripts/vocab-page.html`; keep the vocab file format the same).
-   `./scripts/build-anki-deck.py` → `site/ielts-vocab.apkg`, the Anki deck (one sub-deck
-   per passage; word IDs stay fixed, so re-importing adds new words and keeps reviews).
-   Published at https://sadek-1801.github.io/ielts-vocab/ielts-vocab.apkg
+   **Anki deck: paused.** Don't build or publish it until at least 10 Cambridge books
+   are done (the student's decision, 2026-12-08). The script stays ready:
+   `./scripts/build-anki-deck.py` → `site/ielts-vocab.apkg` (fixed word IDs, so a
+   re-import adds new words and keeps reviews).
 2. Commit on a separate branch and push it, then merge it into `main` yourself
    (fast-forward) and push `main` — no pull request step for the user.
    Never commit straight onto `main`. Once `main` is updated, the GitHub Actions workflow
