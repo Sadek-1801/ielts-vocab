@@ -238,3 +238,93 @@ Cambridge IELTS 1 · Test 1 · Reading Passage 1 · PDF pages 26–27
 5. **Synonyms / antonyms:** *(mine)* use, make use of, utilise / waste, neglect
 6. **Collocations:** exploit the potential of sth · exploit resources · commercial exploitation
 7. **Examples:** *The new TV companies are fully exploiting the potential of satellite transmission.* · *the urgent need to exploit the resources of the Irish Sea*
+
+## 24. at will — *phrase* (from will *n*) · p.2040
+**Passage:** "How and where man learnt how to produce flame **at will** is unknown."
+1. **Word:** at will
+2. **Meaning:** whenever you want and in whatever way you want
+3. **Pronunciation:** /ət ˈwɪl/ *(mine — Longman gives no pronunciation for the phrase)*
+4. **Word family:** will *n* (what you want to happen) · free will · goodwill · ill will (all → Longman) · *(mine)* willing *adj*, willingly *adv*, willpower *n*
+5. **Synonyms / antonyms:** *(mine)* freely, whenever you like, as you please / only at certain times, under control
+6. **Collocations:** fire people at will · *(mine)* come and go at will · move/wander at will · Longman box: a strong will · an iron will (= an extremely strong will)
+7. **Examples:** *He can't just fire people at will, can he?* · *(mine)* Early people could not make fire at will, so they kept it burning.
+
+## 25. primitive — *adjective* · p.1410
+**Passage:** "Studies of **primitive** societies suggest that the earliest method of making fire was through friction."
+1. **Word:** primitive
+2. **Meaning:** belonging to a simple way of life that existed in the past and does not have modern industries and machines · also: very simple, without modern parts
+3. **Pronunciation:** /ˈprɪmɪ̈tɪv/
+4. **Word family:** primitively *adv* · primitiveness *n* · primitive *n* (an artist who paints simple pictures like those of a child)
+5. **Synonyms / antonyms:** *(mine)* ancient, early, basic, simple / **OPP** advanced, modern
+6. **Collocations:** a primitive society/tribe · primitive man · primitive art · primitive conditions · the primitive instinct of survival
+7. **Examples:** *the tools used by primitive man* · *Conditions at the camp are very primitive.*
+
+## 26. peasant — *noun* [C] · p.1317
+**Passage:** "European **peasants** would insert a wooden drill in a round hole and rotate it briskly…"
+1. **Word:** peasant
+2. **Meaning:** a poor farmer who owns or rents a small amount of land, either in past times or in poor countries · ⚠️ also an old-fashioned insult for a rude or badly educated person, so don't call anyone this
+3. **Pronunciation:** /ˈpezənt/
+4. **Word family:** peasantry *n* (the peasantry = all the peasants of a country)
+5. **Synonyms / antonyms:** *(mine)* small farmer, villager, labourer / landowner, landlord
+6. **Collocations:** peasant farmers · the peasantry · *(mine)* a peasant family · peasant life · a peasant revolt
+7. **Examples:** *Most villagers are peasant farmers.* · *(mine)* In the Middle Ages most Europeans were peasants who worked on the land.
+
+## 27. patent — *noun* [C,U] / *verb* [T] · p.1310
+**Passage:** "Walker never **patented** his invention…" · "…the Diamond Match Company bought a French **patent** for safety matches"
+1. **Word:** patent
+2. **Meaning:** *n* a special document that gives you the right to make or sell a new invention or product that no one else is allowed to copy · *v* to get this document for your invention
+3. **Pronunciation:** /ˈpeɪtnt, ˈpæ- $ ˈpæ-/
+4. **Word family:** patent *adj* (protected by a patent: *a patent lock*) · patently *adv* (= very clearly: *patently obvious*, a different meaning) · → copyright
+5. **Synonyms / antonyms:** → copyright (related) · *(mine)* exclusive right, licence / copy, imitate (what a patent stops)
+6. **Collocations:** apply for a patent · take out a patent on sth · a patent for/on sth · protected by patent · *(mine)* hold/own a patent · patent an invention
+7. **Examples:** *He applied for a patent for a new method of removing paint.* · *The drugs are protected by patent.*
+
+## 28. formula — *noun* · AWL · p.706
+**Passage:** "…an English pharmacist who borrowed the **formula** from a military rocket-maker called Congreve."
+1. **Word:** formula (plural **formulas** or **formulae** /-liː/)
+2. **Meaning (passage):** a list of the substances used to make a medicine, fuel, drink etc, showing the amount of each · also: a method for solving a problem or making sure something succeeds · a mathematical or scientific rule
+3. **Pronunciation:** /ˈfɔːmjʊ̈lə $ ˈfɔːr-/
+4. **Word family:** formulaic *adj* (made of ideas used many times before, so not new) · *(mine)* formulate *v*, formulation *n*
+5. **Synonyms / antonyms:** *(mine)* recipe, method, blueprint
+6. **Collocations:** a magic formula · a winning formula · a peace formula · the formula for (calculating) sth · Formula One
+7. **Examples:** *Our products are handmade from traditional formulas.* · *With viewing figures up a million, the programme has a winning formula.*
+
+## 29. splint — *noun* [C] · p.1731
+**Passage:** "Costing a shilling a box, Congreves were **splints** coated with sulphur and tipped with potassium chlorate."
+1. **Word:** splint
+2. **Meaning:** Longman: a flat piece of wood, metal etc used for keeping a broken bone in position while it mends · in the passage *(mine)*: a thin strip of wood, the stick of a match
+3. **Pronunciation:** /splɪnt/
+4. **Word family:** splinter *n* (a small sharp piece broken off wood, glass or metal) · splinter *v* · splintery *adj*
+5. **Synonyms / antonyms:** *(mine)* stick, strip, sliver
+6. **Collocations:** *(mine)* put sth in a splint · a wooden splint · splints dipped in/coated with sth
+7. **Examples:** *(mine)* The doctor put her broken finger in a splint. · Longman, for splinter: *I've got a splinter in my finger.*
+
+## 30. novel — *adjective* · p.1225 (NEW box p.1207)
+**Passage:** "…when a brewery had the **novel** idea of advertising its product in match books."
+1. **Word:** novel (adjective, not the book!)
+2. **Meaning:** not like anything known before, and unusual or interesting
+3. **Pronunciation:** /ˈnɒvəl $ ˈnɑː-/
+4. **Word family:** novel *n* (a long story book, a different word) · novelist *n* · *(mine)* novelty *n* (something new and unusual)
+5. **Synonyms / antonyms:** NEW box: novel, innovative, revolutionary, new-fangled · *(mine)* original, fresh / familiar, conventional, traditional
+6. **Collocations:** a novel idea/approach/method · a novel way of doing sth
+7. **Examples:** *What a novel idea!* · *The club have come up with a novel way of raising cash.* (p.1207)
+
+## 31. ignition — *noun* · p.890
+**Passage:** "…potassium chlorate with a relatively high **ignition** temperature of 182 degrees centigrade."
+1. **Word:** ignition
+2. **Meaning (passage, formal):** the act of starting to burn or of making something start to burn · also: the part of a car engine that makes it start · the place where you put the car key
+3. **Pronunciation:** /ɪɡˈnɪʃən/
+4. **Word family:** ignite *v* (start to burn / make something start: *events which ignited the war in Europe*)
+5. **Synonyms / antonyms:** *(mine)* lighting, catching fire, combustion / extinguishing, putting out
+6. **Collocations:** *(mine)* ignition temperature/point · turn the key in the ignition · ignition key/switch
+7. **Examples:** *(mine)* Paper has a lower ignition temperature than wood. · *(mine)* She turned the key in the ignition and the engine started.
+
+## 32. chip — *verb* (chipped, chipping) · p.299
+**Passage:** "…some Stone Age tool-makers discovered that **chipping** flints produced sparks."
+1. **Word:** chip
+2. **Meaning (passage):** to remove small pieces from something hard by hitting it with a tool · also: if something chips, a small piece breaks off it by accident
+3. **Pronunciation:** /tʃɪp/
+4. **Word family:** chip *n* (a small piece broken off · a computer chip · potato chips) · *(mine)* chipped *adj*
+5. **Synonyms / antonyms:** *(mine)* knock off, flake, break off / repair, mend
+6. **Collocations:** chip away at sth · chip off · chip a tooth/bone · chip in (= add a comment / give money)
+7. **Examples:** *Archaeologists were carefully chipping away at the rock.* · *Gary fell and chipped one of his front teeth.*
