@@ -13,8 +13,8 @@ The audio in `books/*/audio/` is not used.
   see what the student has practised, their weak spots and words to review.
 - **Teaching a question set** (practice, "walk me through", "explain the answers"):
   use the `tutor` skill (`.claude/skills/tutor/`). It holds the full routine.
-- **After every set:** record it with `./ielts log ...` (score, each mistake and
-  why, new words). The log is `progress/log.jsonl` — never edit or delete it by hand.
+- **After every set:** record it with `./ielts log ...` (score, each right answer
+  and how it was found, each mistake and why, new words). The log is `progress/log.jsonl` — never edit or delete it by hand.
 
 ## Teaching rules (the student asked for these)
 
@@ -83,8 +83,9 @@ Check `vocab/` first — a passage may already be done.
 dictionary page. After adding or changing a vocab file:
 1. `./scripts/build-vocab-page.py` → writes `site/index.html` to check locally
    (design: `scripts/vocab-page.html`; keep the vocab file format the same).
-2. Commit on a separate branch and push it (never push to `main`; the user merges).
-   Once it is merged into `main`, the GitHub Actions workflow
+2. Commit on a separate branch and push it, then merge it into `main` yourself
+   (fast-forward) and push `main` — no pull request step for the user.
+   Never commit straight onto `main`. Once `main` is updated, the GitHub Actions workflow
    (`.github/workflows/pages.yml`) rebuilds the site and publishes it.
 The repo is public: never commit `books/`, `data/`, `dictionary/*.pdf` or
 `progress/` (the study log stays on this computer).

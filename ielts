@@ -50,6 +50,18 @@ REASONS = {
     "other": "anything else (explain in the note)",
 }
 
+# What made a right answer work — so strengths show up as patterns too.
+SKILLS = {
+    "paraphrase": "matched the same idea in different words",
+    "grammar": "used the grammar around the gap to pick the word type",
+    "scanning": "found the right spot fast from a keyword",
+    "vocabulary": "knew the key word",
+    "logic": "followed the linking / time / cause logic",
+    "elimination": "ruled the other options out",
+    "guess": "not sure how — maybe lucky (check next time)",
+    "other": "anything else (explain in the note)",
+}
+
 # A real page of an IELTS book has 1000+ characters. Below this the text layer
 # is missing or is just a watermark, so the page is OCR'd instead.
 MIN_TEXT_CHARS = 400
@@ -649,6 +661,15 @@ def cmd_log(args):
             sys.exit("reason %r not one of: %s" % (parts[3], ", ".join(REASONS)))
         mistakes.append({"q": parts[0], "gave": parts[1], "correct": parts[2],
                          "reason": parts[3], "note": "|".join(parts[4:])})
+    rights = []
+    for m in args.right or []:
+        parts = [p.strip() for p in m.split("|")]
+        if len(parts) < 3:
+            sys.exit('right must be "Q|answer|skill[|how it was found]", got: %s' % m)
+        if parts[2] not in SKILLS:
+            sys.exit("skill %r not one of: %s" % (parts[2], ", ".join(SKILLS)))
+        rights.append({"q": parts[0], "answer": parts[1], "skill": parts[2],
+                       "note": "|".join(parts[3:])})
     words = []
     for w in args.word or []:
         k, _, v = w.partition("=")
@@ -659,9 +680,28 @@ def cmd_log(args):
         "section": args.section, "questions": args.questions,
         "type": args.type, "mode": args.mode,
         "right": right, "total": total,
-        "mistakes": mistakes, "words": words, "note": args.note,
+        "rights": rights, "mistakes": mistakes, "words": words, "note": args.note,
     }
+    if right is not None and rights and len(rights) != right:
+        print("warning: score says %d right but %d --right answers given" % (right, len(rights)))
+    if right is not None and total and len(mistakes) != total - right:
+        print("warning: score says %d wrong but %d --mistake answers given" % (total - right, len(mistakes)))
     os.makedirs(os.path.dirname(PROGRESS), exist_ok=True)
+    if args.amend:
+        log = load_log()
+        if not log:
+            sys.exit("nothing to amend")
+        last = log[-1]
+        same = all(last.get(k) == entry.get(k) for k in ("book", "file", "test", "section", "questions"))
+        if not same:
+            sys.exit("--amend only fixes the last entry, and it is a different set: %s" % describe(last))
+        log[-1] = entry
+        with open(PROGRESS, "w") as f:
+            for e in log:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        print("amended (replaced): %s" % describe(last))
+        print("with:               %s" % describe(entry))
+        return
     with open(PROGRESS, "a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     print("logged: %s" % describe(entry))
@@ -720,11 +760,40 @@ def cmd_progress(args):
         print("\nWhy answers go wrong (most common first):")
         for k, n in sorted(counts.items(), key=lambda kv: -kv[1]):
             print("  %2d  %-11s %s" % (n, k, REASONS[k]))
+        # Patterns: which mistake reasons keep coming back, and in which question types
+        sets_per_reason = {}
+        for e, m in all_m:
+            sets_per_reason.setdefault(m["reason"], set()).add(describe(e))
+        repeat = [(k, len(v)) for k, v in sets_per_reason.items() if len(v) >= 2]
+        print("\nPatterns (mistakes by question type):")
+        by_tr = {}
+        for e, m in all_m:
+            by_tr.setdefault(e.get("type") or "?", {}).setdefault(m["reason"], 0)
+            by_tr[e.get("type") or "?"][m["reason"]] += 1
+        for k, d in by_tr.items():
+            print("  %s: %s" % (k, ", ".join("%s x%d" % kv for kv in sorted(d.items(), key=lambda kv: -kv[1]))))
+        if repeat:
+            print("  REPEATING across sets: " + ", ".join("%s (%d sets)" % kv for kv in sorted(repeat, key=lambda kv: -kv[1])))
         print("\nRecent mistakes:")
         for e, m in all_m[-(5 if args.brief else 12):]:
             print("  C%s T%s Q%s: wrote %r, answer %r — %s%s" % (
                 e["book"], e.get("test") or "?", m["q"], m["gave"], m["correct"],
                 m["reason"], (" (%s)" % m["note"]) if m.get("note") else ""))
+
+    all_r = [(e, r) for e in log for r in e.get("rights", [])]
+    if all_r:
+        counts = {}
+        for _, r in all_r:
+            counts[r["skill"]] = counts.get(r["skill"], 0) + 1
+        print("\nWhat works (right answers, by how they were found):")
+        for k, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+            print("  %2d  %-11s %s" % (n, k, SKILLS[k]))
+        if not args.brief:
+            print("\nRecent right answers:")
+            for e, r in all_r[-12:]:
+                print("  C%s T%s Q%s: %r — %s%s" % (
+                    e["book"], e.get("test") or "?", r["q"], r["answer"], r["skill"],
+                    (" (%s)" % r["note"]) if r.get("note") else ""))
 
     words = [w for e in log for w in e.get("words", [])]
     if words:
@@ -786,7 +855,7 @@ def main():
     s.set_defaults(fn=cmd_define)
 
     s = sub.add_parser("log", help="record one practice set",
-                       epilog="mistake reasons: " + ", ".join(REASONS))
+                       epilog="mistake reasons: " + ", ".join(REASONS) + " · right-answer skills: " + ", ".join(SKILLS))
     s.add_argument("--book", type=int, required=True)
     s.add_argument("--file", help="academic / general-training / test-2 ... when the book has several")
     s.add_argument("--test", type=int)
@@ -798,7 +867,11 @@ def main():
     s.add_argument("--score", help='e.g. "6/8" (leave out for a walkthrough)')
     s.add_argument("--mistake", action="append",
                    help='"Q|what student wrote|correct answer|reason[|note]" (repeat per mistake)')
+    s.add_argument("--right", action="append",
+                   help='"Q|answer|skill[|how it was found]" (repeat per right answer)')
     s.add_argument("--word", action="append", help='"tinder=dry material that catches fire easily" (repeat)')
+    s.add_argument("--amend", action="store_true",
+                   help="replace the last entry (same set) instead of adding a new one — to fix a logging slip")
     s.add_argument("--note", help="anything worth remembering next session")
     s.add_argument("--date", help="YYYY-MM-DD (default today)")
     s.set_defaults(fn=cmd_log)

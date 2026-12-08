@@ -69,21 +69,29 @@ the answers"), do the walkthrough in step 3 for every question, and log it as
 ```
 ./ielts log --book 1 --test 1 --section reading --questions 1-8 \
   --type "summary completion (word box)" --score 6/8 \
+  --right "1|preserve|paraphrase|stored / keeping logs alight -> preserve" \
   --mistake "3|friction|chance|distractor|friction is the method, Q3 asks how fire was discovered" \
   --mistake "7|Mexicans|Eskimos|distractor|Aztecs used burning glasses, not percussion" \
   --word "tinder=dry material that catches a spark easily" \
   --note "Sorting the word box by grammar helped; still rushes the location step"
 ```
 
+Log **every** answer: each right one with `--right "Q|answer|skill|how it was found"`
+and each wrong one with `--mistake`. The student wants both so patterns show up.
+Skills (how a right answer was found): paraphrase, grammar, scanning, vocabulary,
+logic, elimination, guess, other. Use `guess` if they can't say how they got it.
 Reasons (pick one per mistake): paraphrase, distractor, grammar, location,
 vocabulary, not-given, spelling, word-limit, careless, time, other.
+Fix a logging slip with `--amend` (it replaces the last entry for the same set).
+Never edit `progress/log.jsonl` by hand.
 `./ielts log --help` explains each. Log the hard words from step 2 with `--word`.
 Use `--note` for anything a future session should know (how they learn best,
 what to try next).
 
 ## 5. Close with the lesson
 
-- 1–3 takeaways **tied to their actual mistakes** — not generic tips.
+- 1–3 takeaways **tied to their actual mistakes** — not generic tips. Check
+  `./ielts progress` → "Patterns": if a reason is REPEATING across sets, say so.
 - Suggest the next set, aimed at the weak spot (`./ielts progress` shows it).
   Prefer the next unpractised set in the same book unless a weakness calls for a
   different question type.
