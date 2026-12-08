@@ -400,6 +400,7 @@ def cmd_show(args):
 DICT_PDF = os.path.join(ROOT, "dictionary", "longman-ldoce.pdf")
 DICT_DB = os.path.join(ROOT, "data", "dictionary.db")
 DICT_IMG = os.path.join(ROOT, "data", "dict_img")
+COBUILD_DB = os.path.join(ROOT, "data", "cobuild.db")  # built by scripts/build-cobuild.py
 # A line that starts an entry: headword (optional homograph number), then a
 # pronunciation slash, a part-of-speech label or a BrE/AmE spelling note.
 POS = r"(/|adj\b|adv\b|n\b|v\b|noun\b|verb\b|prep\b|BrE\b|AmE\b|\[)"
@@ -551,7 +552,42 @@ def alpha_check(word, pages):
     return near
 
 
+def show_cobuild(word, n):
+    """Print the COBUILD entries for a word (real text, no OCR). True if any found."""
+    if not os.path.exists(COBUILD_DB):
+        print("(COBUILD not indexed: run ./scripts/build-cobuild.py)\n")
+        return False
+    con = sqlite3.connect(COBUILD_DB)
+    w = word.lower().strip()
+    rows = con.execute("SELECT text FROM entries WHERE head = ? ORDER BY id", (w,)).fetchall()
+    if not rows:  # try the base form: -s, -es, -ed, -ing, -ly
+        for suf, add in (("ies", "y"), ("es", ""), ("s", ""), ("ied", "y"), ("ed", ""), ("ed", "e"),
+                         ("ing", ""), ("ing", "e"), ("ly", ""), ("ily", "y")):
+            if w.endswith(suf) and len(w) - len(suf) >= 3:
+                rows = con.execute("SELECT text FROM entries WHERE head = ? ORDER BY id",
+                                   (w[:-len(suf)] + add,)).fetchall()
+                if rows:
+                    break
+    if rows:
+        for (text,) in rows[:n]:
+            print("=== COBUILD ===\n%s\n" % text)
+        return True
+    hits = con.execute(
+        "SELECT snippet(entries_fts, 0, '[', ']', ' … ', 14) FROM entries_fts WHERE entries_fts MATCH ?"
+        " ORDER BY bm25(entries_fts) LIMIT ?", ('"%s"' % w.replace('"', ""), n)).fetchall()
+    print("=== COBUILD: no entry for %r. It appears in: ===" % word)
+    for (snip,) in hits:
+        print("  " + " ".join(snip.split()))
+    print()
+    return False
+
+
 def cmd_define(args):
+    word = " ".join(args.word).strip()
+    if word and not args.page and args.dict in ("both", "cobuild"):
+        show_cobuild(word, args.n)
+        if args.dict == "cobuild":
+            return
     if not os.path.exists(DICT_DB):
         sys.exit("No dictionary database yet. Run: ./ielts dict-build")
     con = sqlite3.connect(DICT_DB)
@@ -845,13 +881,15 @@ def main():
     s = sub.add_parser("dict-build", help="index the Longman dictionary PDF")
     s.set_defaults(fn=cmd_dict_build)
 
-    s = sub.add_parser("define", help="look a word up in Longman (LDOCE)")
+    s = sub.add_parser("define", help="look a word up in COBUILD and Longman (LDOCE)")
     s.add_argument("word", nargs="*")
     s.add_argument("-n", type=int, default=2, help="max entries/pages to show")
     s.add_argument("--lines", type=int, default=40, help="lines of text after the headword")
     s.add_argument("--page", type=int, help="print one full PDF page instead")
     s.add_argument("--image", action="store_true",
                    help="also render the page as a PNG (read pronunciation off the scan)")
+    s.add_argument("--dict", choices=["both", "longman", "cobuild"], default="both",
+                   help="which dictionary to show (default: COBUILD first, then Longman)")
     s.set_defaults(fn=cmd_define)
 
     s = sub.add_parser("log", help="record one practice set",

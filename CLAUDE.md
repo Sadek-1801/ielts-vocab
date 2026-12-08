@@ -55,12 +55,23 @@ The audio in `books/*/audio/` is not used.
 
 Explain in plain, easy English.
 
-## Word meanings — use the Longman dictionary (LDOCE, "New Edition for Advanced Learners")
+## Word meanings — two dictionaries: COBUILD + Longman
 
-The student's own copy: `dictionary/longman-ldoce.pdf` (2,120 pages), indexed in
-`data/dictionary.db`. Use it as the **one dictionary** for vocabulary — never
-answer word questions from memory when the dictionary has the word.
+Never answer word questions from memory when the dictionaries have the word.
+`./ielts define <word>` shows **COBUILD first, then Longman** (`--dict cobuild|longman` for one).
 
+- **COBUILD Advanced Learner's Dictionary** — `dictionary/cobuild-advanced.mobi`
+  (Kindle file, real text, no OCR), indexed in `data/cobuild.db` by
+  `./scripts/build-cobuild.py`. Use it for the **meaning** (full-sentence definitions
+  that show how the word is used), grammar patterns (`[V + as]`, `N-UNCOUNT`),
+  labels like [DISAPPROVAL] / [FORMAL], real-English **examples** and its SYNONYMS
+  boxes. Pronunciation: the stressed vowel is underlined (/kæ̲lɪbə(r)/); `[AM]` marks
+  American. No page numbers: cite it as *COBUILD*.
+- **Longman (LDOCE, "New Edition for Advanced Learners")** — `dictionary/longman-ldoce.pdf`
+  (2,120 scanned pages), indexed in `data/dictionary.db`. Use it for **pronunciation
+  (BrE + $ AmE)**, COLLOCATIONS and THESAURUS boxes, and as a second opinion.
+
+Longman details:
 - `./ielts define <word> --image` → the entry text (OCR) + a cropped image of the
   printed entry. **Read the image** for pronunciation, stress, labels and exact
   wording: the OCR text garbles phonetic symbols (`/frkfen/` = /ˈfrɪkʃən/).
@@ -72,9 +83,10 @@ answer word questions from memory when the dictionary has the word.
 
 Vocabulary format the student wants, per word: 1 the word · 2 simple meaning ·
 3 pronunciation (BrE, $ AmE) · 4 word family · 5 synonyms & antonyms ·
-6 collocations · 7 two example sentences — each with the Longman page.
-Where Longman shows nothing for a part, say so and add your own, clearly
-labelled *(not in Longman — my addition)*. Show the sentence from the IELTS
+6 collocations · 7 two example sentences — each saying where it came from
+(*COBUILD*, or *Longman p.N*). Prefer COBUILD's meaning and examples, Longman's
+pronunciation and collocation boxes. Where neither dictionary shows a part, add
+your own, clearly labelled *(mine)*. Show the sentence from the IELTS
 passage too, so the word is learnt in context. Save each finished list in
 `vocab/` (one file per passage) and log the words with `./ielts log --word`.
 Check `vocab/` first — a passage may already be done.
