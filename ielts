@@ -402,6 +402,8 @@ COBUILD_DB = os.path.join(ROOT, "data", "cobuild.db")  # built by scripts/build-
 # Longman Dictionary of Contemporary English, 5th edition: real text (XML per
 # entry), no page numbers. Read as it is; nothing to build.
 LONGMAN_DB = os.path.join(ROOT, "dictionary", "longman-ldoce5.sqlite")
+# The 9,000 most important words, in three levels (3 = the most basic 3,000).
+LEVELS = {"3": "★★★ top 3,000 word", "2": "★★☆ top 6,000 word", "1": "★☆☆ top 9,000 word"}
 SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
@@ -468,7 +470,7 @@ def _pron(pc):
 
 def _head(h):
     """The entry's first line: word, homograph number, pronunciation, labels, forms."""
-    word, bits, freq = "", [], []
+    word, bits, freq, marks = "", [], [], []
     for ch in h:
         if ch.tag in ("HWD", "PHRVBHWD"):
             word = _flat(ch)
@@ -478,6 +480,10 @@ def _head(h):
             bits.append(_pron(ch))
         elif ch.tag == "FREQ":
             freq.append(ch.text.strip())
+        elif ch.tag == "LEVEL" and ch.get("value") in LEVELS:  # Longman Communication 9000
+            marks.insert(0, LEVELS[ch.get("value")])
+        elif ch.tag == "AC":  # on the Academic Word List
+            marks.append("ACADEMIC WORD")
         elif ch.tag == "GRAM":
             bits.append("[%s]" % _flat(ch))
         elif ch.tag in ("POS", "GEO", "REGISTERLAB"):
@@ -490,6 +496,8 @@ def _head(h):
                 _flat(x) if x.tag != "PronCodes" else _pron(x) for x in ch).replace(", /", " /"))
     if freq:
         bits.append("[%s]" % " ".join(freq))
+    if marks:
+        bits.append("· " + " · ".join(marks))
     return " ".join([word] + bits)
 
 

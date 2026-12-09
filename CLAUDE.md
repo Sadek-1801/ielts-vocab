@@ -67,7 +67,8 @@ Never answer word questions from memory when the dictionaries have the word.
   labels like [DISAPPROVAL] / [FORMAL], real-English **examples** and its SYNONYMS
   boxes. Pronunciation: the stressed vowel is underlined (/kæ̲lɪbə(r)/); `[AM]` marks
   American. No page numbers: cite it as *COBUILD*.
-- **Longman Dictionary of Contemporary English, 5th edition (LDOCE 5)** —
+- **Longman Dictionary of Contemporary English (LDOCE)** — the file says 5th edition, but
+  its content matches the 6th (2014: new words, Communication 9000, Academic Word List) —
   `dictionary/longman-ldoce5.sqlite` (real text, no OCR; read directly, nothing to
   build). Use it for **pronunciation (BrE + $ AmE)**, COLLOCATIONS and THESAURUS
   boxes, and as a second opinion. No page numbers: cite it as *Longman*.
@@ -75,7 +76,10 @@ Never answer word questions from memory when the dictionaries have the word.
 Longman details:
 - The entry shows: pronunciation /BrE $ AmE/ (an optional sound is in brackets:
   /ˈfrɪkʃ(ə)n/), how common the word is (`[S1 W2]` = among the 1,000 / 2,000 most
-  common words in **S**peech / **W**riting), numbered meanings with grammar labels
+  common words in **S**peech / **W**riting), how important it is
+  (`★★★ top 3,000 word`, `★★☆ top 6,000`, `★☆☆ top 9,000`: the Longman Communication
+  9000), `ACADEMIC WORD` if it's on the Academic Word List (words common in
+  university texts, so worth learning for IELTS), numbered meanings with grammar labels
   (`[U]`, `[C]`, `[T]`), SYN / OPP, patterns (`▸ [+ for]`, `▸ give sb sth`) with
   examples, derived words (`— notoriously adv`) and the word's history.
 - Its own COLLOCATIONS / THESAURUS boxes are printed under the entry. When it says
