@@ -62,7 +62,7 @@ BACK = """{{FrontSide}}<hr id="answer">
 {{#Collocations}}<div class="row"><span class="lab">Collocations</span>{{Collocations}}</div>{{/Collocations}}
 {{#SynAnt}}<div class="row"><span class="lab">Synonyms / antonyms</span>{{SynAnt}}</div>{{/SynAnt}}
 {{#Family}}<div class="row"><span class="lab">Word family</span>{{Family}}</div>{{/Family}}
-<div class="src">{{Source}} · Longman {{Page}}</div>"""
+<div class="src">{{Source}} · {{Page}}</div>"""
 
 MODEL = genanki.Model(
     MODEL_ID, "IELTS Word (Longman)",
@@ -92,7 +92,7 @@ def main():
             f["POS"] = w["pos"]
             f["Passage"] = w["passage"]
             f["Source"] = "%s — %s" % (g["source"].split(" · PDF")[0], g["title"])
-            f["Page"] = w["page"]
+            f["Page"] = w["level"]
             for label, value in w["parts"]:
                 for start, field in PART_FIELD:
                     if label.startswith(start) and not f[field]:

@@ -43,11 +43,12 @@ def parse(path):
         h = re.match(r"^##\s+(\d+)\.\s+(.+?)\s+—\s+(.*)$", line)
         if h:
             n, head, rest = h.groups()
-            pg = re.search(r"·\s*(p\.[\d–-]+)\s*$", rest)
-            pos = rest[:pg.start()].strip(" ·") if pg else rest
+            # Longman's importance stars and Academic Word List mark: · ★★☆ AWL
+            lv = re.search(r"·\s*([★☆]{3}(?:\s+AWL)?)\s*$", rest)
+            pos = rest[:lv.start()].strip(" ·") if lv else rest
             word = {"id": "%s-%s" % (path.stem, n), "n": int(n),
                     "head": head.strip(), "pos": inline(pos),
-                    "page": pg.group(1) if pg else "", "passage": "",
+                    "level": lv.group(1) if lv else "", "passage": "",
                     "parts": [], "notes": []}
             group["words"].append(word)
             continue

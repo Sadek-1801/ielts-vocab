@@ -93,7 +93,8 @@ Vocabulary format the student wants, per word: 1 the word · 2 simple meaning ·
 3 pronunciation (BrE, $ AmE) · 4 word family · 5 synonyms & antonyms ·
 6 collocations · 7 two example sentences — each saying where it came from
 (*COBUILD* or *Longman*). Prefer COBUILD's meaning and examples, Longman's
-pronunciation and collocation boxes. Where neither dictionary shows a part, add
+pronunciation and collocation boxes. Put Longman's marks at the end of the word's
+heading line: `## 2. distort — *verb* · ★☆☆ AWL` (the site shows them). Where neither dictionary shows a part, add
 your own, clearly labelled *(mine)*. Show the sentence from the IELTS
 passage too, so the word is learnt in context. Save each finished list in
 `vocab/` (one file per passage) and log the words with `./ielts log --word`.

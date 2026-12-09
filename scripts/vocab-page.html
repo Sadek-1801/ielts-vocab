@@ -122,7 +122,7 @@ code{overflow-wrap:anywhere}
 </div>
 </header>
 <main class="band" style="padding-top:0"><div class="wrap" id="out"></div>
-<div class="wrap legend">Pronunciation: British first, American after <b>$</b>. Longman's <b>ɪ̈</b> means /ɪ/ or /ə/. <b>p.</b> = page in the Longman PDF. <span class="mine">mine</span> = not printed in Longman; added by the tutor. "I know it" ticks are saved in this browser only.</div>
+<div class="wrap legend">Pronunciation: British first, American after <b>$</b>. A sound in brackets can be left out: /ˈfrɪkʃ(ə)n/. <b>★★★ / ★★☆ / ★☆☆</b> = one of Longman's 3,000 / 6,000 / 9,000 most important words. <b>AWL</b> = Academic Word List (common in university texts). <span class="mine">mine</span> = not printed in Longman; added by the tutor. "I know it" ticks are saved in this browser only.</div>
 </main>
 <script>
 {
@@ -165,7 +165,7 @@ function card() {
   $('hw').textContent = w.head;
   $('pos').innerHTML = w.pos;
   $('say').innerHTML = part(w, 'pronunciation');
-  $('where').textContent = `${book(w.g)} · ${w.page}`;
+  $('where').textContent = `${book(w.g)}${w.level ? ' · ' + w.level : ''}`;
   $('pos-n').textContent = `${i + 1} / ${deck.length}`;
   $('mean').innerHTML = part(w, 'meaning');
   $('quote').innerHTML = w.passage;
@@ -186,7 +186,7 @@ function list() {
     const ws = g.words.map(w => words.find(x => x.id === w.id)).filter(w => shown.has(w));
     if (!ws.length) return '';
     return `<section class="grp"><h2>${g.title}</h2><p class="src">${g.source}</p><div class="list">${ws.map(w => `
-      <article class="entry" id="${esc(w.id)}"><span class="pg">${esc(w.page)}</span><h3>${esc(w.head)}<small>${w.pos}</small></h3>
+      <article class="entry" id="${esc(w.id)}"><span class="pg">${esc(w.level)}</span><h3>${esc(w.head)}<small>${w.pos}</small></h3>
       ${w.passage ? `<p class="ctx">${w.passage}</p>` : ''}
       <dl>${w.parts.filter(p => !/^word$/i.test(p[0])).map(p => `<dt>${p[0].replace(/ \(.*\)/, '')}</dt><dd>${p[1]}</dd>`).join('')}</dl>
       ${w.notes.map(n => `<p class="note">${n}</p>`).join('')}</article>`).join('')}</div></section>`;
