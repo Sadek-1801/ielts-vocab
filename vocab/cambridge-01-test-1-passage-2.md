@@ -2,7 +2,7 @@
 Cambridge IELTS 1 · Test 1 · Reading Passage 2 · PDF pages 30–31
 
 **Dictionaries:** **COBUILD** Advanced Learner's Dictionary (meanings and real-English examples) + **Longman** Dictionary of Contemporary English (pronunciation, collocations), your copies in `dictionary/`.
-**p.N** = Longman PDF page, read from the printed scan. COBUILD has no page numbers. ***(mine)*** = Longman shows nothing for this part; it's my addition.
+**p.N** = page in the printed Longman (the scanned copy we used at first). COBUILD and the newer Longman file have no page numbers. ***(mine)*** = Longman shows nothing for this part; it's my addition.
 **Pronunciation:** British first; after **$** is American. Longman's special vowel **ɪ̈** means you can say /ɪ/ or /ə/.
 
 ---

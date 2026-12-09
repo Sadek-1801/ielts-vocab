@@ -67,24 +67,28 @@ Never answer word questions from memory when the dictionaries have the word.
   labels like [DISAPPROVAL] / [FORMAL], real-English **examples** and its SYNONYMS
   boxes. Pronunciation: the stressed vowel is underlined (/kæ̲lɪbə(r)/); `[AM]` marks
   American. No page numbers: cite it as *COBUILD*.
-- **Longman (LDOCE, "New Edition for Advanced Learners")** — `dictionary/longman-ldoce.pdf`
-  (2,120 scanned pages), indexed in `data/dictionary.db`. Use it for **pronunciation
-  (BrE + $ AmE)**, COLLOCATIONS and THESAURUS boxes, and as a second opinion.
+- **Longman Dictionary of Contemporary English, 5th edition (LDOCE 5)** —
+  `dictionary/longman-ldoce5.sqlite` (real text, no OCR; read directly, nothing to
+  build). Use it for **pronunciation (BrE + $ AmE)**, COLLOCATIONS and THESAURUS
+  boxes, and as a second opinion. No page numbers: cite it as *Longman*.
 
 Longman details:
-- `./ielts define <word> --image` → the entry text (OCR) + a cropped image of the
-  printed entry. **Read the image** for pronunciation, stress, labels and exact
-  wording: the OCR text garbles phonetic symbols (`/frkfen/` = /ˈfrɪkʃən/).
-- If the headword isn't found (OCR missed it), the command lists pages that
-  mention the word; open one with `./ielts define --page N --image` (4 close-ups).
-- Long entries / nearby THESAURUS or COLLOCATIONS boxes may run past the crop:
-  check the page close-ups.
-- Cite **PDF page numbers** (printed page numbers drift: +18 early, +34 later).
+- The entry shows: pronunciation /BrE $ AmE/ (an optional sound is in brackets:
+  /ˈfrɪkʃ(ə)n/), how common the word is (`[S1 W2]` = among the 1,000 / 2,000 most
+  common words in **S**peech / **W**riting), numbered meanings with grammar labels
+  (`[U]`, `[C]`, `[T]`), SYN / OPP, patterns (`▸ [+ for]`, `▸ give sb sth`) with
+  examples, derived words (`— notoriously adv`) and the word's history.
+- Its own COLLOCATIONS / THESAURUS boxes are printed under the entry. When it says
+  `(THESAURUS box at: famous)`, add `--boxes` to print that box too.
+- Phrases and phrasal verbs work: `./ielts define "at will"`, `"abide by"`,
+  `"take into account"` (finds *take sth into account*).
+- Older vocab notes cite *Longman p.N*: page numbers in the scanned PDF we used
+  before (now deleted). New notes cite just *Longman*.
 
 Vocabulary format the student wants, per word: 1 the word · 2 simple meaning ·
 3 pronunciation (BrE, $ AmE) · 4 word family · 5 synonyms & antonyms ·
 6 collocations · 7 two example sentences — each saying where it came from
-(*COBUILD*, or *Longman p.N*). Prefer COBUILD's meaning and examples, Longman's
+(*COBUILD* or *Longman*). Prefer COBUILD's meaning and examples, Longman's
 pronunciation and collocation boxes. Where neither dictionary shows a part, add
 your own, clearly labelled *(mine)*. Show the sentence from the IELTS
 passage too, so the word is learnt in context. Save each finished list in

@@ -10,6 +10,7 @@
 
     ./ielts log ...            record one practice set (score, mistakes, new words)
     ./ielts progress           what has been practised, weak spots, words to review  [--brief]
+    ./ielts define <word>      COBUILD + Longman entries  [--dict longman] [--boxes]
 
 Text is cached per page in data/text/, so `extract` can be stopped and re-run
 and only does the pages still missing. Needs poppler (pdftotext, pdftoppm) and,
@@ -397,159 +398,11 @@ def cmd_show(args):
 
 # ---------------------------------------------------------------- dictionary
 
-DICT_PDF = os.path.join(ROOT, "dictionary", "longman-ldoce.pdf")
-DICT_DB = os.path.join(ROOT, "data", "dictionary.db")
-DICT_IMG = os.path.join(ROOT, "data", "dict_img")
 COBUILD_DB = os.path.join(ROOT, "data", "cobuild.db")  # built by scripts/build-cobuild.py
-# A line that starts an entry: headword (optional homograph number), then a
-# pronunciation slash, a part-of-speech label or a BrE/AmE spelling note.
-POS = r"(/|adj\b|adv\b|n\b|v\b|noun\b|verb\b|prep\b|BrE\b|AmE\b|\[)"
-
-
-def cmd_dict_build(args):
-    """Index the Longman PDF's own text layer, one record per page.
-
-    The scan's text layer is OCR: definitions and examples are readable, the
-    phonetic symbols are not. Use `define --image` to read those off the scan.
-    """
-    if not os.path.exists(DICT_PDF):
-        sys.exit("missing %s" % DICT_PDF)
-    n = page_count(DICT_PDF)
-    texts = {}
-    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
-        futs = {ex.submit(text_layer, DICT_PDF, p): p for p in range(1, n + 1)}
-        for fut in as_completed(futs):
-            texts[futs[fut]] = fut.result()
-    tmp_db = DICT_DB + ".tmp"
-    if os.path.exists(tmp_db):
-        os.remove(tmp_db)
-    con = sqlite3.connect(tmp_db)
-    con.executescript("""
-        CREATE TABLE pages (page INTEGER PRIMARY KEY, text TEXT NOT NULL);
-        CREATE VIRTUAL TABLE pages_fts USING fts5(
-            text, content='pages', content_rowid='page', tokenize='porter unicode61');
-    """)
-    con.executemany("INSERT INTO pages VALUES (?, ?)", sorted(texts.items()))
-    con.execute("INSERT INTO pages_fts(rowid, text) SELECT page, text FROM pages")
-    con.commit()
-    con.close()
-    os.replace(tmp_db, DICT_DB)
-    print("indexed %d dictionary pages -> %s" % (n, os.path.relpath(DICT_DB, ROOT)))
-
-
-def render_page(page, dpi=300):
-    """Render a page as four close-ups (left/right column x top/bottom half),
-    sharp enough to read phonetic symbols. Returns the image paths."""
-    os.makedirs(DICT_IMG, exist_ok=True)
-    info = subprocess.run(["pdfinfo", "-f", str(page), "-l", str(page), DICT_PDF],
-                          capture_output=True, text=True).stdout
-    m = re.search(r"size:\s+([\d.]+) x ([\d.]+)", info)
-    w_pt, h_pt = (float(m.group(1)), float(m.group(2))) if m else (394.2, 651.4)
-    W, H = int(w_pt * dpi / 72), int(h_pt * dpi / 72)
-    cw, ch = W // 2 + 40, H // 2 + 60          # overlap so no line is cut in two
-    out = []
-    for name, x, y in (("left-top", 0, 0), ("left-bottom", 0, H - ch),
-                       ("right-top", W - cw, 0), ("right-bottom", W - cw, H - ch)):
-        base = os.path.join(DICT_IMG, "p%04d-%s" % (page, name))
-        if not os.path.exists(base + ".png"):
-            subprocess.run(["pdftoppm", "-r", str(dpi), "-png", "-singlefile",
-                            "-f", str(page), "-l", str(page), "-x", str(x), "-y", str(y),
-                            "-W", str(cw), "-H", str(ch), DICT_PDF, base],
-                           check=True, capture_output=True)
-        out.append(base + ".png")
-    return out
-
-
-def render_entry(page, token, dpi=300, height_pt=230):
-    """Crop the scan around one headword: its column, from the headword down.
-    Finds the headword's position with pdftotext -bbox. None if not found."""
-    r = subprocess.run(["pdftotext", "-bbox", "-f", str(page), "-l", str(page), DICT_PDF, "-"],
-                       capture_output=True, text=True).stdout
-    pm = re.search(r'<page width="([\d.]+)" height="([\d.]+)"', r)
-    if not pm:
-        return None
-    pw, ph = float(pm.group(1)), float(pm.group(2))
-    for m in re.finditer(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="[\d.]+" yMax="[\d.]+">([^<]*)</word>', r):
-        if m.group(3).strip() == token:
-            x, y = float(m.group(1)), float(m.group(2))
-            x0 = max(0, x - 12)                # headwords sit at their column's left edge
-            y0 = max(0, y - 8)
-            k = dpi / 72.0
-            os.makedirs(DICT_IMG, exist_ok=True)
-            base = os.path.join(DICT_IMG, "p%04d-%s" % (page, re.sub(r"\W+", "", token) or "entry"))
-            subprocess.run(["pdftoppm", "-r", str(dpi), "-png", "-singlefile",
-                            "-f", str(page), "-l", str(page),
-                            "-x", str(int(x0 * k)), "-y", str(int(y0 * k)),
-                            "-W", str(int(min(pw / 2 + 10, pw - x0) * k)),
-                            "-H", str(int(min(height_pt, ph - y0) * k)), DICT_PDF, base],
-                           check=True, capture_output=True)
-            return base + ".png"
-    return None
-
-
-# Headword-looking lines: a word, then (soon after) a pronunciation or a
-# part-of-speech label. Some are really example lines, but most are headwords.
-HEADLINE = re.compile(r"^\W{0,2}([A-Za-z][A-Za-z\-·‧•.:'’]*)[\d¹²³!?'’`\x22”]?\s.{0,30}?" + POS)
-
-# Words that often start an example line; they would skew a page's main letter.
-COMMON = set("the to that this there then they their these those a an and of in it is was "
-             "were you your for with be or on at by as but not he she we his her its are "
-             "have has had from which who when what if so".split())
-
-
-def alpha_check(word, pages):
-    """Return near(page) -> True if `word` belongs alphabetically on that page.
-
-    The dictionary is in alphabetical order, so each page's headwords show which
-    stretch of the alphabet it covers. Some "headword" lines are really example
-    lines that happen to look like one, so keep only the words starting with the
-    page's main letter, and look at the neighbouring pages too."""
-    from collections import Counter
-    key = lambda s: re.sub(r"[^a-z]", "", s.lower())
-    w = key(word)
-    cache = {}
-
-    def heads(p):  # sorted headwords on page p that start with its main letter
-        if p not in cache:
-            ks = []
-            for line in pages.get(p, "").splitlines():
-                m = HEADLINE.match(line.strip())
-                if m and len(key(m.group(1))) >= 2 and key(m.group(1)) not in COMMON:
-                    ks.append(key(m.group(1)))
-            top = Counter(k[0] for k in ks).most_common(2) + [(None, 0)]
-            # The main letter must clearly lead (1.5 times the runner-up); a page
-            # where none does (a usage-note page, an appendix) tells us nothing.
-            if top[0][1] >= 8 and top[0][1] >= 1.5 * top[1][1]:
-                cache[p] = sorted(k for k in ks if k[0] == top[0][0])
-            else:
-                cache[p] = []
-        return cache[p]
-
-    def edge(letter, order):
-        for p in order:
-            if heads(p) and heads(p)[0][0] == letter:
-                return p
-        return None
-
-    # The A-Z part of the book; the pages before and after are front matter
-    # and word lists, which can look like dictionary pages.
-    body_start = edge("a", sorted(pages)) or min(pages)
-    body_end = edge("z", sorted(pages, reverse=True)) or max(pages)
-
-    def pct(ks, f):
-        return ks[int(f * (len(ks) - 1))]
-
-    def near(p):
-        own = heads(p)
-        if not w or not own or own[0][0] != w[0] or not body_start <= p <= body_end:
-            return False
-        before = [k for k in heads(p - 1) if k[0] == w[0]]
-        after = [k for k in heads(p + 1) if k[0] == w[0]]
-        lo = min(own[0], pct(before, 0.1)) if len(before) >= 4 else own[0]
-        hi = max(own[-1], pct(after, 0.9)) if len(after) >= 4 else own[-1]
-        return lo <= w <= hi + "~"
-
-    return near
+# Longman Dictionary of Contemporary English, 5th edition: real text (XML per
+# entry), no page numbers. Read as it is; nothing to build.
+LONGMAN_DB = os.path.join(ROOT, "dictionary", "longman-ldoce5.sqlite")
+SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
 def show_cobuild(word, n):
@@ -582,90 +435,290 @@ def show_cobuild(word, n):
     return False
 
 
+def _flat(el):
+    """An element's text on one line: glosses as (= …), wrong examples marked ✗."""
+    out = [el.text or ""]
+    for ch in el:
+        t = _flat(ch)
+        if ch.tag == "GLOSS":
+            t = " (= %s)" % t
+        elif ch.tag == "OBJECT":
+            t = " " + t
+        elif ch.tag in ("BADEXA", "BADCOLLO"):
+            t = "✗ " + t
+        elif ch.tag == "GOODCOLLO":
+            t = "✓ " + t
+        elif ch.tag == "PronCodes":
+            t = " " + _pron(ch)
+        elif ch.tag in ("REFHOMNUM", "REFHOM", "HOMNUM"):  # fast¹: which of two same-spelt words
+            out = ["".join(out).rstrip()]
+            t = t.translate(SUPER)
+        out.append(t + (ch.tail or ""))
+    return " ".join("".join(out).split())
+
+
+def _pron(pc):
+    """/BrE $ AmE/. An italic ə (printed in the book) may be left out: shown as (ə)."""
+    parts = []
+    for ch in pc:
+        t = (ch.text or "") + "".join("(%s)%s" % ("".join(i.itertext()), i.tail or "") for i in ch)
+        parts.append(("$ " if ch.tag == "AMEVARPRON" else "") + " ".join(t.split()))
+    return "/%s/" % " ".join(parts)
+
+
+def _head(h):
+    """The entry's first line: word, homograph number, pronunciation, labels, forms."""
+    word, bits, freq = "", [], []
+    for ch in h:
+        if ch.tag in ("HWD", "PHRVBHWD"):
+            word = _flat(ch)
+        elif ch.tag == "HOMNUM":
+            word += ch.text.strip().translate(SUPER)
+        elif ch.tag == "PronCodes":
+            bits.append(_pron(ch))
+        elif ch.tag == "FREQ":
+            freq.append(ch.text.strip())
+        elif ch.tag == "GRAM":
+            bits.append("[%s]" % _flat(ch))
+        elif ch.tag in ("POS", "GEO", "REGISTERLAB"):
+            bits.append(_flat(ch))
+        elif ch.tag in ("Variant", "AmEVariant", "BrEVariant"):
+            lab = {"AmEVariant": "AmE ", "BrEVariant": "BrE "}.get(ch.tag, "")
+            bits.append("(%s%s)" % (lab, _flat(ch)))
+        elif ch.tag == "Inflections":
+            bits.append("(%s)" % ", ".join(
+                _flat(x) if x.tag != "PronCodes" else _pron(x) for x in ch).replace(", /", " /"))
+    if freq:
+        bits.append("[%s]" % " ".join(freq))
+    return " ".join([word] + bits)
+
+
+def _examples(ei, pad):
+    lines = []
+    for ch in ei:
+        if ch.tag == "EXAMPLE":
+            lines.append(pad + "• " + _flat(ch))
+        elif ch.tag in ("GramExa", "ColloExa"):
+            pat = " ".join(("[+ %s]" if x.tag == "PROPFORMPREP" else "%s") % _flat(x)
+                           for x in ch if x.tag != "EXAMPLE")
+            lines.append(pad + "▸ " + pat)
+            lines += [pad + "    • " + _flat(x) for x in ch if x.tag == "EXAMPLE"]
+        elif ch.tag in ("Hint", "GramBox", "UsageBox", "F2NBox"):
+            lines.append(pad + "Note: " + _flat(ch))
+        else:
+            lines.append(pad + _flat(ch))
+    return lines
+
+
+def _sense(s, label, pad="  "):
+    """One numbered meaning: labels, the definition, synonyms, then examples."""
+    first, rest, phrase = [], [], ""
+    subs = 0
+    for ch in s:
+        tag = ch.tag
+        if tag == "SIGNPOST":
+            first.append(_flat(ch).upper())
+        elif tag == "GRAM":
+            first.append("[%s]" % _flat(ch))
+        elif tag in ("REGISTERLAB", "GEO", "POS"):
+            first.append(_flat(ch))
+        elif tag == "LEXUNIT":
+            phrase = _flat(ch)
+        elif tag == "Variant" and phrase:
+            phrase += " (%s)" % _flat(ch)
+        elif tag == "DEF":
+            first.append((phrase + " — " if phrase else "") + _flat(ch))
+            phrase = ""
+        elif tag == "SYN":
+            first.append("SYN " + _flat(ch))
+        elif tag == "OPP":
+            first.append("OPP " + _flat(ch))
+        elif tag == "RELATEDWD":
+            first.append("→ " + _flat(ch))
+        elif tag == "Thesref":
+            first.append("(THESAURUS box at: %s)" % _flat(ch))
+        elif tag == "Crossref":
+            first.append("(see: %s)" % ", ".join(_flat(x) for x in ch if x.tag == "Crossrefto"))
+        elif tag == "ExpandableInformation":
+            rest += _examples(ch, pad + "   ")
+        elif tag == "Subsense":
+            subs += 1
+            rest += _sense(ch, "%s)" % "abcdefghij"[subs - 1], pad + "   ")
+        elif tag in ("Hint", "GramBox", "UsageBox", "F2NBox"):
+            rest.append(pad + "   Note: " + _flat(ch))
+        elif tag == "PronCodes":
+            first.append(_pron(ch))
+        else:
+            first.append(_flat(ch))
+    if phrase:
+        first.append(phrase)
+    return [pad + label + " " + " ".join(first)] + rest
+
+
+def _entry(e, only=None):
+    """All lines of one entry. only: the Sense/PhrVbEntry elements to keep."""
+    out, n = [], 0
+    for ch in e:
+        if ch.tag == "Head":
+            out.append(_head(ch))
+        elif ch.tag in ("Sense", "SpokenSect", "PhrVbEntry"):
+            if ch.tag == "SpokenSect":
+                if only is None:
+                    out.append("  SPOKEN PHRASES")
+                items = list(ch)
+            else:
+                items = [ch]
+            for s in items:
+                if only is not None and s not in only:
+                    continue
+                if s.tag == "PhrVbEntry":
+                    out.append("  " + _head(s.find("Head")))
+                    out += [x for i, ss in enumerate(s.findall("Sense"), 1)
+                            for x in _sense(ss, "%d" % i, "    ")]
+                elif s.tag == "Sense":
+                    n += 1
+                    out += _sense(s, "%d" % n)
+        elif ch.tag == "Tail" and only is None:
+            for t in ch:
+                if t.tag == "RunOn":
+                    word = " ".join(_flat(x) for x in t if x.tag not in ("EXAMPLE",))
+                    out.append("  — " + word)
+                    out += ["       • " + _flat(x) for x in t if x.tag == "EXAMPLE"]
+                elif t.tag == "Crossref":
+                    out.append("  see also: " + ", ".join(_flat(x) for x in t if x.tag == "Crossrefto"))
+                else:
+                    out.append("  Note: " + _flat(t))
+    return out
+
+
+def _box(xml, kind):
+    """A COLLOCATIONS or THESAURUS box as indented lines."""
+    import xml.etree.ElementTree as ET
+    out = []
+
+    def walk(el, pad):
+        for ch in el:
+            if ch.tag in ("ColloBox", "ThesBox", "ThesColloBox", "ErrorBox"):
+                out.append(pad + kind + ("" if ch.tag != "ErrorBox" else " — common mistakes"))
+                walk(ch, pad + "  ")
+            elif ch.tag in ("HEADING", "SECHEADING"):
+                out.append(pad + _flat(ch).upper())
+            elif ch.tag == "Section":
+                walk(ch, pad)
+            elif ch.tag in ("Collocate", "Exponent"):
+                main, exa = [], []
+                for x in ch:
+                    if x.tag in ("COLLEXA", "THESEXA"):
+                        exa.append(pad + "    • " + _flat(x))
+                    elif x.tag in ("COLLGLOSS", "DEF"):
+                        main.append("— " + _flat(x))
+                    else:
+                        main.append(_flat(x))
+                out.append(pad + "  " + " ".join(main))
+                out.extend(exa)
+            else:
+                out.append(pad + "  " + _flat(ch))
+
+    walk(ET.fromstring(xml), "  ")
+    return out
+
+
+def _norm(s):
+    s = s.lower().replace("’", "'")
+    s = re.sub(r"\b(sb|sth|sb's|sth's|somebody|something|someone|one's)\b", " ", s)
+    return " ".join(re.sub(r"[^a-z' -]", " ", s).split())
+
+
+def show_longman(word, n, boxes=False):
+    """Print Longman entries for a word or phrase. True if any found."""
+    import xml.etree.ElementTree as ET
+    if not os.path.exists(LONGMAN_DB):
+        print("(Longman missing: %s)\n" % os.path.relpath(LONGMAN_DB, ROOT))
+        return False
+    con = sqlite3.connect("file:%s?mode=ro" % LONGMAN_DB, uri=True)
+    w = " ".join(word.lower().split())
+    q = lambda sql, *a: [r[0] for r in con.execute(sql, a)]
+
+    note = ""
+    ids = q("SELECT id FROM core WHERE lower(HWD) = ? ORDER BY HOMNUM", w)
+    if not ids:  # a word form: gave, calibres
+        ids = q("SELECT DISTINCT id FROM searchinflections WHERE lower(InflectionWords) = ?", w)
+        note = "word form"
+    if not ids:  # a derived word printed inside another entry: notoriously
+        ids = q("SELECT DISTINCT id FROM lookup WHERE lower(updatedhwd) = ?", w.replace(" ", ""))
+        note = "found inside"
+
+    picked = []  # (entry id, xml root, senses to show or None for all)
+    for i in ids:
+        picked.append((i, ET.fromstring(q("SELECT CORE FROM core WHERE id = ?", i)[0]), None))
+    if not picked:  # a phrase inside an entry: at will, abide by, set sth alight
+        target = _norm(w)
+        pat = re.compile(r"(^|\b)%s(\b|$)" % re.escape(target))
+        # The book may put words in between (take sth into account), so for a
+        # phrase look for its words in order, with anything between them.
+        rows = con.execute("SELECT id, CORE FROM core WHERE CORE LIKE ?",
+                           ("%" + "%".join(w.split()) + "%",)).fetchall()
+        found = []
+        for i, x in rows:
+            root = ET.fromstring(x)
+            hits, best = [], 1
+            for s in root.iter():
+                if s.tag == "Sense":
+                    heads = [e for t in ("LEXUNIT", "LEXVAR") for e in s.iter(t)]
+                    others = [e for t in ("COLLO", "PROPFORM", "COLLOINEXA") for e in s.iter(t)]
+                elif s.tag == "PhrVbEntry":
+                    heads, others = s.findall("Head/PHRVBHWD"), []
+                else:
+                    continue
+                if any(pat.search(_norm(_flat(e))) for e in heads):
+                    hits.append(s)
+                    best = 0
+                elif any(pat.search(_norm(_flat(e))) for e in others):
+                    hits.append(s)
+            if hits:
+                found.append((best, i, root, hits))
+        picked = [(i, root, hits) for best, i, root, hits in sorted(found, key=lambda f: f[0])]
+        note = "phrase"
+    if not picked:
+        rows = con.execute("SELECT HWD, HOMNUM FROM core WHERE instr(lower(CORE), ?) > 0 LIMIT ?",
+                           (w, max(n, 8))).fetchall()
+        print("=== Longman: no entry for %r. It appears in: %s ===\n" % (
+            word, ", ".join(h + (hn or "").translate(SUPER) for h, hn in rows) or "nothing"))
+        return False
+
+    for i, root, only in picked[:max(n, 6)]:
+        label = {"word form": " (a form of this word)", "found inside": " (found inside this entry)",
+                 "phrase": " (the phrase, inside this entry)"}.get(note, "")
+        print("=== Longman%s ===" % label)
+        print("\n".join(_entry(root, only)))
+        if only is None:
+            for (x,) in con.execute("SELECT collocations FROM collocations WHERE id = ?", (i,)):
+                print("\n".join(_box(x, "COLLOCATIONS")))
+            for (x,) in con.execute("SELECT thesaurus FROM thesaurus WHERE id = ?", (i,)):
+                print("\n".join(_box(x, "THESAURUS")))
+            refs = [(c.get("refid"), _flat(c)) for t in root.iter("Thesref") for c in t]
+            for refid, name in dict(refs).items() if boxes else ():
+                for (x,) in con.execute("SELECT thesaurus FROM thesaurus WHERE instr(thesaurus, ?) > 0",
+                                        ('id="%s"' % refid,)):
+                    print("  (THESAURUS box from the entry %s)" % name)
+                    print("\n".join(_box(x, "THESAURUS")))
+            for (x,) in con.execute("SELECT sense FROM etymology WHERE id = ?", (i,)):
+                for c in ET.fromstring("<x>%s</x>" % x):
+                    for r in c.iter("REFHOM"):
+                        r.text = (r.text or "").translate(SUPER)
+                    print("  Word history: " + _flat(c).replace(" ⁰", "⁰"))
+        print()
+    return True
+
+
 def cmd_define(args):
     word = " ".join(args.word).strip()
-    if word and not args.page and args.dict in ("both", "cobuild"):
-        show_cobuild(word, args.n)
-        if args.dict == "cobuild":
-            return
-    if not os.path.exists(DICT_DB):
-        sys.exit("No dictionary database yet. Run: ./ielts dict-build")
-    con = sqlite3.connect(DICT_DB)
-
-    if args.page:
-        (text,) = con.execute("SELECT text FROM pages WHERE page = ?", (args.page,)).fetchone()
-        print("=== Longman, PDF page %d ===\n%s" % (args.page, text))
-        if args.image:
-            print("\nimages:\n  " + "\n  ".join(render_page(args.page)))
-        return
-
-    word = " ".join(args.word).strip()
     if not word:
-        sys.exit("give a word, or --page N")
-    # Headwords are printed with syllable dots (fric·tion); OCR turns them into
-    # - · . : or spaces, so allow one of those between any two letters.
-    w = r"[-·‧•.:'’ ]?".join(re.escape(c) for c in word.lower())
-    # Homograph numbers (alight¹) come out of the OCR as 1 ! ? ' etc.
-    start = re.compile(r"^\W{0,2}%s[\d¹²³!?'’`\x22”]?(\s.*|)$" % w, re.I)
-    # The pronunciation's opening slash is often misread, so accept a
-    # part-of-speech label anywhere in the first stretch of the line.
-    strong = re.compile(r"^.{0,30}?%s" % POS)
-
-    pages = dict(con.execute("SELECT page, text FROM pages"))
-    near = alpha_check(word, pages)
-
-    # Score each line that starts with the word. A line can start with the word
-    # by chance (an example sentence wrapping onto a new line), so a match only
-    # counts as an entry if its page is in the right part of the alphabet.
-    hits = []  # (score, page, line index)
-    for page, text in pages.items():
-        lines = text.splitlines()
-        for i, line in enumerate(lines):
-            m = start.match(line.strip())
-            if m:
-                rest = m.group(1)
-                score = 2 if strong.match(rest) else (1 if not rest.strip() else 0)
-                if near(page):
-                    score += 3
-                elif score:
-                    score = 0.5  # right word, wrong part of the alphabet
-                if score:
-                    hits.append((score, page, i))
-    hits.sort(key=lambda h: (-h[0], h[1]))
-
-    seen = set()
-    shown = 0
-    for score, page, i in hits:
-        if page in seen:
-            continue
-        seen.add(page)
-        lines = pages[page].splitlines()
-        excerpt = "\n".join(lines[i:i + args.lines])
-        label = ("entry start" if score >= 5 else "possible entry" if score >= 3
-                 else "probably not the entry: wrong part of the alphabet")
-        print("=== Longman, PDF page %d  (%s) ===" % (page, label))
-        print(excerpt + "\n")
-        if args.image:
-            token = lines[i].strip().split()[0] if lines[i].strip() else ""
-            crop = render_entry(page, token) if token else None
-            if crop:
-                print("image of this entry: %s\n" % crop)
-            else:
-                print("images (whole page in 4 parts):\n  " + "\n  ".join(render_page(page)) + "\n")
-        shown += 1
-        if shown >= args.n:
-            break
-
-    if not shown:
-        print("No headword line found for %r (the OCR may have missed it). Pages mentioning it:" % word)
-        rows = con.execute(
-            "SELECT rowid, snippet(pages_fts, 0, '[', ']', ' … ', 20) FROM pages_fts"
-            " WHERE pages_fts MATCH ? ORDER BY bm25(pages_fts) LIMIT ?",
-            ('"%s"' % word.replace('"', ""), args.n)).fetchall()
-        for page, snip in rows:
-            print("  p.%d  %s" % (page, " ".join(snip.split())))
-        if not rows:
-            print("  none — try a nearby form (e.g. the verb for an -ing word), or look at the page images")
+        sys.exit("give a word or phrase")
+    if args.dict in ("both", "cobuild"):
+        show_cobuild(word, args.n)
+    if args.dict in ("both", "longman"):
+        show_longman(word, args.n, args.boxes)
 
 
 # ---------------------------------------------------------------- study log
@@ -878,18 +931,13 @@ def main():
     s.add_argument("--around", type=int, default=0, help="also show N pages before/after")
     s.set_defaults(fn=cmd_show)
 
-    s = sub.add_parser("dict-build", help="index the Longman dictionary PDF")
-    s.set_defaults(fn=cmd_dict_build)
-
-    s = sub.add_parser("define", help="look a word up in COBUILD and Longman (LDOCE)")
+    s = sub.add_parser("define", help="look a word up in COBUILD and Longman (LDOCE 5)")
     s.add_argument("word", nargs="*")
-    s.add_argument("-n", type=int, default=2, help="max entries/pages to show")
-    s.add_argument("--lines", type=int, default=40, help="lines of text after the headword")
-    s.add_argument("--page", type=int, help="print one full PDF page instead")
-    s.add_argument("--image", action="store_true",
-                   help="also render the page as a PNG (read pronunciation off the scan)")
+    s.add_argument("-n", type=int, default=2, help="max COBUILD entries to show")
     s.add_argument("--dict", choices=["both", "longman", "cobuild"], default="both",
                    help="which dictionary to show (default: COBUILD first, then Longman)")
+    s.add_argument("--boxes", action="store_true",
+                   help="also print the Longman THESAURUS boxes the entry points to")
     s.set_defaults(fn=cmd_define)
 
     s = sub.add_parser("log", help="record one practice set",

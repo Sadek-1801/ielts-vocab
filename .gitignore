@@ -3,6 +3,7 @@ books/
 data/
 dictionary/*.pdf
 dictionary/*.mobi
+dictionary/*.sqlite
 
 # Personal study log — stays on this computer only
 progress/
