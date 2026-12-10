@@ -108,6 +108,10 @@ dictionary page. After adding or changing a vocab file:
    are done (the student's decision, 2026-12-08). The script stays ready:
    `./scripts/build-anki-deck.py` → `site/ielts-vocab.apkg` (fixed word IDs, so a
    re-import adds new words and keeps reviews).
+   That pause is only for the passage word lists. A separate **Longman AWL deck**
+   (1,266 Academic Word List words, ★★★ first) is built on demand, stays on this
+   computer and is never published (it's copied dictionary text):
+   `./scripts/build-longman-anki.py` → `data/anki/longman-awl.apkg`.
 2. Commit on a separate branch and push it, then merge it into `main` yourself
    (fast-forward) and push `main` — no pull request step for the user.
    Never commit straight onto `main`. Once `main` is updated, the GitHub Actions workflow

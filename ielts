@@ -452,6 +452,8 @@ def _flat(el):
             t = "✓ " + t
         elif ch.tag == "PronCodes":
             t = " " + _pron(ch)
+        elif ch.tag in ("LINKWORD", "LEXVAR", "REGISTERLAB", "GEO"):  # "also address an issue formal"
+            t = " %s " % t
         elif ch.tag in ("REFHOMNUM", "REFHOM", "HOMNUM"):  # fast¹: which of two same-spelt words
             out = ["".join(out).rstrip()]
             t = t.translate(SUPER)
@@ -589,7 +591,7 @@ def _entry(e, only=None):
         elif ch.tag == "Tail" and only is None:
             for t in ch:
                 if t.tag == "RunOn":
-                    word = " ".join(_flat(x) for x in t if x.tag not in ("EXAMPLE",))
+                    word = " ".join(_pron(x) if x.tag == "PronCodes" else _flat(x) for x in t if x.tag != "EXAMPLE")
                     out.append("  — " + word)
                     out += ["       • " + _flat(x) for x in t if x.tag == "EXAMPLE"]
                 elif t.tag == "Crossref":
