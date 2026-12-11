@@ -68,14 +68,14 @@ CSS = """
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
   font-family: var(--serif); font-size: 19px; line-height: 1.6; color: var(--ink);
   background: var(--paper); text-align: left;
-  max-width: 36em; margin: 0 auto; padding: 1.6em 1.1em 9em;
+  max-width: 36em; margin: 0 auto; padding: 1.6em 1.1em 5em;
 }
-/* 9em of empty space at the bottom: AnkiWeb's answer buttons float over the end of the card */
+/* 5em of empty space at the bottom (just taller than the button bar): AnkiWeb's answer buttons float over the end of the card */
 .card.nightMode, .nightMode .card {
   --paper: #15191f; --ink: #e3e7ed; --muted: #a3acb8; --faint: #6f7884; --rule: #2a313b;
   --blue: #86b4f0; --marker: #6b5a12; --marker-ink: #fff3c4;
 }
-.mobile .card, .card.mobile { font-size: 17px; padding: 1em .8em 9em; }
+.mobile .card, .card.mobile { font-size: 17px; padding: 1em .8em 5em; }
 
 /* front */
 .hw   { text-align: center; }
