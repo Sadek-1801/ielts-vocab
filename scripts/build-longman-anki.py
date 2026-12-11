@@ -51,7 +51,6 @@ DECK_NAME = "Longman Academic Word List"
 STARS = {"3": "★★★", "2": "★★☆", "1": "★☆☆"}
 SHOW_SENSES = 4      # Longman meanings shown; the rest are folded away
 SHOW_EXAMPLES = 2    # examples per meaning
-COBUILD_SENSES = 4   # COBUILD meanings (1 shown as the main meaning, the rest folded)
 GRAMMAR = re.compile(r"\b(N-[A-Z]+|VERB|ADJ|ADV|CONJ|PREP|PHRASE|DET|PRON|QUANT|NUM|PHR-[A-Z]+)\b")
 BASE_FORMS = [("ize", "ise"), ("ization", "isation"), ("ally", ""), ("ily", "y"), ("ly", ""),
               ("ation", "e"), ("ation", ""), ("ation", "ate"), ("ion", "e"), ("ion", ""),
@@ -60,7 +59,8 @@ BASE_FORMS = [("ize", "ise"), ("ization", "isation"), ("ally", ""), ("ily", "y")
 CSS = """
 .card { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
         font-size: 19px; line-height: 1.55; color: #1f2328; background: #fffdf8;
-        text-align: left; max-width: 38em; margin: 0 auto; padding: 0 .6em; }
+        text-align: left; max-width: 38em; margin: 0 auto; padding: 0 .6em 9em; }
+/* 9em of empty space at the bottom: AnkiWeb's answer buttons float over the end of the card */
 .word  { font-size: 2.2em; font-weight: 700; text-align: center; margin-top: .5em; }
 .pron  { text-align: center; color: #57606a; font-size: 1.05em; }
 .pos   { text-align: center; color: #8c959f; font-style: italic; }
@@ -86,14 +86,22 @@ ul.exs { list-style: none; margin: .25em 0 0; padding-left: .8em; border-left: 2
 ul.exs li { color: #57606a; font-style: italic; margin: .15em 0; }
 .pat { font-style: normal; font-weight: 600; color: #1f2328; }
 .family { margin-top: .8em; font-size: .92em; }
+.forms { color: #8c959f; font-size: .8em; margin: .1em 0 .3em; }
+.see { color: #8c959f; font-size: .8em; white-space: nowrap; }
+.note { font-style: normal; color: #6e5a2a; font-size: .9em; }
+details.mx { margin: .1em 0 0 .8em; }
+details.mx summary { font-size: .62em; color: #8c959f; background: none; border: 0; padding: 0; }
 details { margin-top: .9em; }
-summary { cursor: pointer; font-size: .68em; font-weight: 600; letter-spacing: .09em;
-          text-transform: uppercase; color: #3b6fd8; }
+summary { cursor: pointer; display: inline-block; font-size: .68em; font-weight: 600;
+          letter-spacing: .09em; text-transform: uppercase; color: #3b6fd8; background: #eef4ff;
+          border: 1px solid #c9d8f5; border-radius: 6px; padding: .25em .7em; }
+details[open] > summary { margin-bottom: .3em; }
 .colhead { font-size: .68em; letter-spacing: .09em; color: #8c959f; margin: .7em 0 .1em; }
 .col { margin: .25em 0; }
 .col b { color: #1f2328; }
 .gloss { color: #57606a; }
 .nightMode .card, .night_mode .card { color: #e6edf3; background: #1c1f24; }
+.nightMode summary, .night_mode summary { background: #1d2b44; border-color: #2f4a7a; color: #8fb3ff; }
 .nightMode .main, .night_mode .main { background: #1d2b44; }
 .nightMode .sp, .night_mode .sp { background: #4a3c12; color: #f0d58a; }
 .nightMode ul.exs li, .night_mode ul.exs li, .nightMode .pron, .night_mode .pron,
@@ -158,99 +166,135 @@ def cobuild_senses(con, word):
                     note = base
                     break
     if not row:
-        return [], ""
-    senses, numbered = [], False
+        return [], "", []
+    senses, numbered, extra = [], False, []
     for ln in row[0].splitlines():
         s = ln.strip()
-        if s.startswith(("SYNONYMS", "COLLOCATIONS")):
-            break
+        if extra or s.startswith(("SYNONYMS", "COLLOCATIONS")):  # COBUILD's own boxes, kept as text
+            extra.append(s)
+            continue
         if re.match(r"\d+ ", s):
             numbered = True
             if "→" in s[:8] or not GRAMMAR.search(s):
                 continue
-            if len(senses) >= COBUILD_SENSES:
-                break
-            senses.append(list(cob_clean(s)) + [""])
+            senses.append(list(cob_clean(s)) + [[]])
         elif s.startswith("□"):
-            if senses and not senses[-1][2]:
-                senses[-1][2] = cob_example(s)
+            if senses:
+                ex, _, derived = s.partition(" ●")
+                senses[-1][2].append(esc(cob_example(ex)))
+                if derived:  # '● ac|cu|rate|ly ADV …' = a related word listed inside the meaning
+                    senses[-1][2].append('<span class="note">%s</span>'
+                                         % esc(re.sub(r"\s*\[[^\]]*\]", "", derived.strip().replace("|", ""))))
         elif not numbered and GRAMMAR.search(s) and len(s.split()) > 6:  # one-meaning entry
-            senses.append(list(cob_clean(s)) + [""])
-    return [s for s in senses if len(s[0].split()) > 3], note
+            senses.append(list(cob_clean(s)) + [[]])
+    return [s for s in senses if len(s[0].split()) > 3], note, extra
 
 
 def cobuild_html(con, word):
-    senses, base = cobuild_senses(con, word)
+    senses, base, extra = cobuild_senses(con, word)
     if not senses:
         return ""
 
-    def one(d, lab, ex):
+    def one(d, lab, exs):
         out = '<span class="def">%s</span>' % esc(d)
         if lab:
             out += '<span class="tag">%s</span>' % esc(lab)
-        if ex:
-            out += '<ul class="exs"><li>%s</li></ul>' % esc(ex)
-        return out
+        return out + fold(exs)
 
     head = '<div class="label">Main meaning (COBUILD%s)</div>' % (", at " + esc(base) if base else "")
     out = head + '<div class="main">%s</div>' % one(*senses[0])
     if len(senses) > 1:
-        out += ('<details><summary>More COBUILD meanings</summary><ol class="senses" start="2">%s</ol>'
-                '</details>' % "".join("<li>%s</li>" % one(*s) for s in senses[1:]))
+        out += ('<details><summary>%d more COBUILD meanings</summary><ol class="senses" start="2">%s</ol>'
+                '</details>' % (len(senses) - 1, "".join("<li>%s</li>" % one(*s) for s in senses[1:])))
+    if extra:
+        out += ('<details><summary>COBUILD synonyms &amp; collocations</summary><div class="col">%s</div></details>'
+                % "<br>".join(esc(x) for x in extra))
     return out
 
 
 # ---------- Longman ----------
 
-def examples(info):
-    """Up to SHOW_EXAMPLES example lines from an ExpandableInformation element."""
+NOTE_TAGS = ("Hint", "GramBox", "UsageBox", "F2NBox")
+
+
+def fold(items, ul_class="exs"):
+    """First SHOW_EXAMPLES items shown, the rest behind a small '+N more' switch."""
+    if not items:
+        return ""
+    li = lambda xs: "".join("<li>%s</li>" % x for x in xs)
+    out = '<ul class="%s">%s</ul>' % (ul_class, li(items[:SHOW_EXAMPLES]))
+    if len(items) > SHOW_EXAMPLES:
+        out += ('<details class="mx"><summary>+%d more</summary><ul class="%s">%s</ul></details>'
+                % (len(items) - SHOW_EXAMPLES, ul_class, li(items[SHOW_EXAMPLES:])))
+    return out
+
+
+def note_html(el):
+    return '<span class="note">Note: %s</span>' % esc(flat(el))
+
+
+def example_items(info):
+    """Every example in an ExpandableInformation element: plain ones, patterns with theirs, notes."""
     out = []
     for ch in info:
-        if len(out) >= SHOW_EXAMPLES:
-            break
         if ch.tag == "EXAMPLE":
             out.append(esc(flat(ch)))
         elif ch.tag in ("GramExa", "ColloExa"):
             pat = " ".join(("[+ %s]" if x.tag == "PROPFORMPREP" else "%s") % flat(x)
                            for x in ch if x.tag != "EXAMPLE")
-            ex = ch.find("EXAMPLE")
-            out.append('<span class="pat">%s</span>%s' % (esc(pat), " — " + esc(flat(ex)) if ex is not None else ""))
-    return '<ul class="exs">%s</ul>' % "".join("<li>%s</li>" % x for x in out) if out else ""
+            exs = [esc(flat(x)) for x in ch.findall("EXAMPLE")]
+            out.append('<span class="pat">%s</span>%s' % (esc(pat), " — " + "<br>".join(exs) if exs else ""))
+        elif ch.tag in NOTE_TAGS:
+            out.append(note_html(ch))
+        elif flat(ch):
+            out.append(esc(flat(ch)))
+    return out
 
 
 def sense_html(s):
-    """One meaning: signpost, phrase, definition, SYN/OPP, a couple of examples, sub-meanings."""
-    parts, exs, subs, phrase = [], "", [], ""
+    """One meaning: signpost, labels, phrase, definition, SYN/OPP, see-also, examples, sub-meanings."""
+    parts, items, subs, phrase, refs = [], [], [], "", []
     for ch in s:
         t = ch.tag
         if t == "SIGNPOST":
             parts.append('<span class="sp">%s</span>' % esc(flat(ch)))
-        elif t in ("LEXUNIT",):
+        elif t == "LEXUNIT":
             phrase = flat(ch)
+        elif t == "Variant" and phrase:
+            phrase += " (%s)" % flat(ch)
         elif t == "DEF":
-            d = esc(flat(ch))
-            parts.append(("<b>%s</b> — " % esc(phrase) if phrase else "") + d)
+            parts.append(("<b>%s</b> — " % esc(phrase) if phrase else "") + esc(flat(ch)))
             phrase = ""
         elif t in ("SYN", "OPP"):
             parts.append('<span class="syn">%s %s</span>' % ("≈" if t == "SYN" else "≠", esc(flat(ch))))
-        elif t in ("REGISTERLAB", "GEO"):
+        elif t == "RELATEDWD":
+            parts.append('<span class="syn">→ %s</span>' % esc(flat(ch)))
+        elif t in ("REGISTERLAB", "GEO", "GRAM", "POS"):
             parts.append('<span class="tag">%s</span>' % esc(flat(ch)))
+        elif t in ("Thesref", "Crossref"):
+            refs += [flat(x) for x in ch if x.tag == "Crossrefto"] or [flat(ch)]
         elif t == "ExpandableInformation":
-            exs = examples(ch)
+            items += example_items(ch)
+        elif t in NOTE_TAGS:
+            items.append(note_html(ch))
         elif t == "Subsense":
             subs.append(sense_html(ch))
+        elif t == "PronCodes":
+            parts.append(esc(pron_of(ch)))
     if phrase:
         parts.append("<b>%s</b>" % esc(phrase))
-    body = " ".join(parts) + exs
+    if refs:
+        parts.append('<span class="see">see also: %s</span>' % esc(", ".join(dict.fromkeys(refs))))
+    body = " ".join(parts) + fold(items)
     if subs:
         body += '<ol class="subs">%s</ol>' % "".join("<li>%s</li>" % x for x in subs)
     return body
 
 
 def entry_html(root, show_head):
-    """One homograph: its meanings (rarer ones folded away), phrasal verbs, word family."""
+    """One homograph: its meanings (rarer ones folded away), phrasal verbs, word family, notes."""
     head = root.find("Head")
-    senses, phr, family = [], [], []
+    senses, phr, family, tail = [], [], [], []
     for ch in root:
         if ch.tag == "Sense":
             senses.append(sense_html(ch))
@@ -258,15 +302,23 @@ def entry_html(root, show_head):
             senses += [sense_html(x) + ' <span class="tag">spoken</span>' for x in ch if x.tag == "Sense"]
         elif ch.tag == "PhrVbEntry":
             h = ch.find("Head")
+            name = esc(" ".join(flat(x) for x in h if x.tag in ("PHRVBHWD", "OBJECT"))) if h is not None else ""
             phr.append('<div class="hom">%s <span class="tag">phrasal verb</span></div><ol class="senses">%s</ol>'
-                       % (esc(flat(h.find("PHRVBHWD"))) if h is not None and h.find("PHRVBHWD") is not None else "",
-                          "".join("<li>%s</li>" % sense_html(x) for x in ch.findall("Sense"))))
+                       % (name, "".join("<li>%s</li>" % sense_html(x) for x in ch.findall("Sense"))))
         elif ch.tag == "Tail":
-            for t in ch.findall("RunOn"):
-                w = t.find("DERIV")
-                p = t.find("POS")
-                if w is not None:
-                    family.append("<b>%s</b> <i>%s</i>" % (esc(flat(w)), esc(flat(p)) if p is not None else ""))
+            for t in ch:
+                if t.tag == "RunOn":
+                    w = " ".join(pron_of(x) if x.tag == "PronCodes" else flat(x)
+                                 for x in t if x.tag not in ("EXAMPLE", "DERIV"))
+                    d = t.find("DERIV")
+                    exs = [esc(flat(x)) for x in t.findall("EXAMPLE")]
+                    family.append("<b>%s</b> <i>%s</i>%s" % (
+                        esc(flat(d)) if d is not None else "", esc(w),
+                        '<ul class="exs"><li>%s</li></ul>' % "</li><li>".join(exs) if exs else ""))
+                elif t.tag == "Crossref":
+                    tail.append("See also: " + esc(", ".join(flat(x) for x in t if x.tag == "Crossrefto")))
+                elif flat(t):
+                    tail.append(esc(flat(t)))
     out = ""
     if show_head and head is not None:
         pos = ", ".join(flat(p) for p in head.findall("POS"))
@@ -274,6 +326,21 @@ def entry_html(root, show_head):
         out += '<div class="hom">%s%s%s</div>' % (
             esc(flat(head.find("HWD"))), " <i>%s</i>" % esc(pos) if pos else "",
             '<span class="tag">%s</span>' % STARS[lv.get("value")] if lv is not None and lv.get("value") in STARS else "")
+    if head is not None:
+        extra = []
+        freq = " ".join(flat(f) for f in head.findall("FREQ"))
+        if freq:
+            extra.append("[%s]" % freq)
+        for g in head.findall("GRAM"):
+            extra.append("[%s]" % flat(g))
+        for v in head:
+            if v.tag in ("Variant", "AmEVariant", "BrEVariant"):
+                extra.append("(%s%s)" % ({"AmEVariant": "AmE ", "BrEVariant": "BrE "}.get(v.tag, ""), flat(v)))
+        inf = head.find("Inflections")
+        if inf is not None:
+            extra.append("(%s)" % ", ".join(flat(x) for x in inf if x.tag != "PronCodes"))
+        if extra:
+            out += '<div class="forms">%s</div>' % esc(" ".join(extra))
     if senses:
         out += '<ol class="senses">%s</ol>' % "".join("<li>%s</li>" % s for s in senses[:SHOW_SENSES])
         if len(senses) > SHOW_SENSES:
@@ -284,11 +351,14 @@ def entry_html(root, show_head):
         out += "<details><summary>Phrasal verbs</summary>%s</details>" % "".join(phr)
     if family:
         out += '<div class="family">Word family: %s</div>' % " · ".join(family)
+    if tail:
+        out += "<details><summary>Usage notes</summary>%s</details>" % "".join(
+            '<div class="col">%s</div>' % t for t in tail)
     return out
 
 
 def collocations_html(xml):
-    """A Longman COLLOCATIONS box: headings, each collocation in bold, its meaning, one example."""
+    """A Longman COLLOCATIONS or THESAURUS box: headings, each word/collocation in bold, its meaning, examples."""
     out = []
 
     def walk(el):
@@ -298,10 +368,10 @@ def collocations_html(xml):
                 if not re.match(r"(?i)sense \d", txt):
                     out.append('<div class="colhead">%s</div>' % esc(txt.upper()))
             elif ch.tag in ("Collocate", "Exponent"):
-                main, gloss, ex = [], "", ""
+                main, gloss, exs = [], "", []
                 for x in ch:
                     if x.tag in ("COLLEXA", "THESEXA"):
-                        ex = ex or flat(x)
+                        exs.append(esc(flat(x)))
                     elif x.tag in ("COLLGLOSS", "DEF"):
                         gloss = flat(x)
                     else:
@@ -309,8 +379,7 @@ def collocations_html(xml):
                 line = "<b>%s</b>" % esc(" ".join(main))
                 if gloss:
                     line += ' <span class="gloss">— %s</span>' % esc(gloss)
-                if ex:
-                    line += '<ul class="exs"><li>%s</li></ul>' % esc(ex)
+                line += fold(exs)
                 out.append('<div class="col">%s</div>' % line)
             elif len(ch):
                 walk(ch)
@@ -348,6 +417,13 @@ def main():
             longman += entry_html(root, show_head=len(homs) > 1)
             for (bx,) in lg.execute("SELECT collocations FROM collocations WHERE id = ?", (cid,)):
                 collo += collocations_html(bx)
+            for (bx,) in lg.execute("SELECT thesaurus FROM thesaurus WHERE id = ?", (cid,)):
+                longman += "<details><summary>Thesaurus (similar words)</summary>%s</details>" % collocations_html(bx)
+            for (x,) in lg.execute("SELECT sense FROM etymology WHERE id = ?", (cid,)):
+                hist = [flat(c) for c in ET.fromstring("<x>%s</x>" % x)]
+                if hist:
+                    longman += ('<details><summary>Word history</summary><div class="col">%s</div></details>'
+                                % "<br>".join(esc(h) for h in hist))
         marks = " · ".join(x for x in (STARS.get(level, ""), "AWL") if x)
         fields = [key, esc(word), esc(pron), esc(", ".join(pos)), marks,
                   cobuild_html(cb, key), longman, collo]
