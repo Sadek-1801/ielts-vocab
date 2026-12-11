@@ -56,70 +56,97 @@ BASE_FORMS = [("ize", "ise"), ("ization", "isation"), ("ally", ""), ("ily", "y")
               ("ation", "e"), ("ation", ""), ("ation", "ate"), ("ion", "e"), ("ion", ""),
               ("ivity", "ive"), ("ity", ""), ("ity", "e"), ("ness", ""), ("ment", ""), ("al", "")]
 
+# Design: a learner's-dictionary page. Serif for the word and its meanings, plain sans for
+# real-English examples, and one highlighter mark on the word inside every example (the way
+# you mark words in a reading passage). System fonts only: AnkiWeb, AnkiDroid and Anki for
+# Mac don't reliably load font files. Night mode via .nightMode, phones via .mobile.
 CSS = """
-.card { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-        font-size: 19px; line-height: 1.55; color: #1f2328; background: #fffdf8;
-        text-align: left; max-width: 38em; margin: 0 auto; padding: 0 .6em 9em; }
+.card {
+  --paper: #ffffff; --ink: #1b2430; --muted: #5b6573; --faint: #98a1ad; --rule: #e3e7ec;
+  --blue: #1f5fa8; --marker: #ffe45c; --marker-ink: #1b2430;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  font-family: var(--serif); font-size: 19px; line-height: 1.6; color: var(--ink);
+  background: var(--paper); text-align: left;
+  max-width: 36em; margin: 0 auto; padding: 1.6em 1.1em 9em;
+}
 /* 9em of empty space at the bottom: AnkiWeb's answer buttons float over the end of the card */
-.word  { font-size: 2.2em; font-weight: 700; text-align: center; margin-top: .5em; }
-.pron  { text-align: center; color: #57606a; font-size: 1.05em; }
-.pos   { text-align: center; color: #8c959f; font-style: italic; }
-.marks { text-align: center; color: #b07d00; letter-spacing: .06em; font-size: .9em; }
-hr#answer { border: 0; border-top: 1px solid #e6e1d3; margin: 1em 0; }
-.main { background: #eef4ff; border-left: 4px solid #3b6fd8; border-radius: 6px;
-        padding: .6em .9em; margin: .4em 0 1em; }
-.main .def { font-size: 1.08em; }
-.label { font-size: .68em; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
-         color: #8c959f; margin: 1.1em 0 .2em; }
-.tag { font-size: .7em; color: #8c959f; border: 1px solid #d0d7de; border-radius: 4px;
-       padding: 0 .35em; margin-left: .3em; white-space: nowrap; }
-.sp  { font-size: .66em; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
-       background: #f6ecd0; color: #7a5a00; border-radius: 4px; padding: .1em .45em;
-       margin-right: .35em; vertical-align: .12em; }
-.hom { font-weight: 700; margin: 1em 0 .1em; }
-.hom .tag { font-weight: 400; }
-ol.senses { padding-left: 1.5em; margin: .2em 0; }
-ol.senses > li { margin: .55em 0; }
-ol.subs { list-style: lower-alpha; padding-left: 1.3em; margin: .2em 0; }
-.syn { font-size: .85em; color: #1a7f37; white-space: nowrap; }
-ul.exs { list-style: none; margin: .25em 0 0; padding-left: .8em; border-left: 2px solid #e6e1d3; }
-ul.exs li { color: #57606a; font-style: italic; margin: .15em 0; }
-.pat { font-style: normal; font-weight: 600; color: #1f2328; }
-.family { margin-top: .8em; font-size: .92em; }
-.forms { color: #8c959f; font-size: .8em; margin: .1em 0 .3em; }
-.see { color: #8c959f; font-size: .8em; white-space: nowrap; }
-.note { font-style: normal; color: #6e5a2a; font-size: .9em; }
-details.mx { margin: .1em 0 0 .8em; }
-details.mx summary { font-size: .62em; color: #8c959f; background: none; border: 0; padding: 0; }
-details { margin-top: .9em; }
-summary { cursor: pointer; display: inline-block; font-size: .68em; font-weight: 600;
-          letter-spacing: .09em; text-transform: uppercase; color: #3b6fd8; background: #eef4ff;
-          border: 1px solid #c9d8f5; border-radius: 6px; padding: .25em .7em; }
-details[open] > summary { margin-bottom: .3em; }
-.colhead { font-size: .68em; letter-spacing: .09em; color: #8c959f; margin: .7em 0 .1em; }
-.col { margin: .25em 0; }
-.col b { color: #1f2328; }
-.gloss { color: #57606a; }
-.nightMode .card, .night_mode .card { color: #e6edf3; background: #1c1f24; }
-.nightMode summary, .night_mode summary { background: #1d2b44; border-color: #2f4a7a; color: #8fb3ff; }
-.nightMode .main, .night_mode .main { background: #1d2b44; }
-.nightMode .sp, .night_mode .sp { background: #4a3c12; color: #f0d58a; }
-.nightMode ul.exs li, .night_mode ul.exs li, .nightMode .pron, .night_mode .pron,
-.nightMode .gloss, .night_mode .gloss { color: #a9b1ba; }
-.nightMode .pat, .night_mode .pat, .nightMode .col b, .night_mode .col b { color: #e6edf3; }
+.card.nightMode, .nightMode .card {
+  --paper: #15191f; --ink: #e3e7ed; --muted: #a3acb8; --faint: #6f7884; --rule: #2a313b;
+  --blue: #86b4f0; --marker: #6b5a12; --marker-ink: #fff3c4;
+}
+.mobile .card, .card.mobile { font-size: 17px; padding: 1em .8em 9em; }
+
+/* front */
+.hw   { text-align: center; }
+.word { font-size: 2.6em; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.syl  { font-family: var(--sans); font-size: .8em; color: var(--faint); letter-spacing: .08em; margin-top: .35em; }
+.ipa  { font-family: var(--sans); font-size: 1.05em; color: var(--muted); margin-top: .5em; }
+.pos  { font-style: italic; color: var(--muted); }
+.marks { font-family: var(--sans); font-size: .78em; color: var(--muted); margin-top: .5em; }
+.marks .stars { color: #c08a00; letter-spacing: .1em; margin-right: .6em; }
+hr#answer { border: 0; border-top: 1px solid var(--rule); margin: 1.4em 0 1.2em; }
+
+/* the main meaning: big and first */
+.lead { font-size: 1.15em; line-height: 1.5; margin: 0 0 .3em; }
+.src  { font-family: var(--sans); font-size: .62em; color: var(--faint); margin-left: .4em; white-space: nowrap; }
+
+/* sections */
+h2.sec { font-family: var(--sans); font-size: .78em; font-weight: 600; color: var(--blue);
+         margin: 1.8em 0 .4em; padding-top: .9em; border-top: 1px solid var(--rule); }
+.hom { font-weight: 700; margin: 1.1em 0 .1em; }
+.hom i { font-weight: 400; color: var(--muted); }
+.forms { font-family: var(--sans); font-size: .72em; color: var(--faint); margin: 0 0 .3em; }
+
+/* meanings */
+ol.senses { padding-left: 1.4em; margin: .3em 0; }
+ol.senses > li { margin: .75em 0; padding-left: .15em; }
+ol.senses > li::marker { font-family: var(--sans); font-size: .8em; color: var(--faint); }
+ol.subs { list-style: lower-alpha; padding-left: 1.3em; margin: .3em 0; }
+.sp { font-family: var(--sans); font-size: .74em; font-weight: 600; color: var(--blue); margin-right: .45em; }
+.tag { font-family: var(--sans); font-size: .66em; color: var(--muted); border: 1px solid var(--rule);
+       border-radius: 3px; padding: 0 .3em; margin: 0 .2em; white-space: nowrap; vertical-align: .1em; }
+.syn, .see { font-family: var(--sans); font-size: .74em; color: var(--muted); white-space: nowrap; margin-left: .3em; }
+
+/* examples: plain sans, the word marked */
+ul.exs { list-style: none; margin: .3em 0 0; padding: 0 0 0 .9em; }
+ul.exs li { font-family: var(--sans); font-size: .86em; line-height: 1.5; color: var(--muted); margin: .25em 0; }
+mark { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--marker) 88%, transparent 88%);
+       color: var(--marker-ink); padding: 0 .12em; border-radius: 2px; }
+.pat { font-weight: 600; color: var(--ink); }
+.note { color: var(--muted); font-style: italic; }
+.family { font-size: .92em; margin-top: 1em; }
+.family b { font-weight: 700; }
+
+/* folded parts: plain links that say what they open */
+details { margin: .5em 0; }
+summary { font-family: var(--sans); font-size: .78em; color: var(--blue); cursor: pointer;
+          list-style: none; padding: .35em 0; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+"; display: inline-block; width: 1em; font-weight: 700; }
+details[open] > summary::before { content: "\\2212"; }
+summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+details.mx { margin: 0 0 0 .9em; }
+details.mx summary { font-size: .7em; color: var(--faint); padding: .1em 0; }
+.box { font-size: .92em; }
+.colhead { font-family: var(--sans); font-size: .74em; font-weight: 600; color: var(--muted); margin: .9em 0 .1em; }
+.col { margin: .35em 0; }
+.gloss { color: var(--muted); font-family: var(--sans); font-size: .9em; }
+.raw { font-family: var(--sans); font-size: .8em; color: var(--muted); line-height: 1.5; }
 """
 
-FRONT = """<div class="word">{{Word}}</div>
-<div class="pron">{{Pronunciation}}</div>
-<div class="pos">{{POS}}</div>
-<div class="marks">{{Marks}}</div>"""
+FRONT = """<div class="hw">
+<div class="word">{{Word}}</div>
+{{Pronunciation}}
+<div class="marks">{{Marks}}</div>
+</div>"""
 
 BACK = """{{FrontSide}}
 <hr id="answer">
 {{Cobuild}}
-<div class="label">Longman</div>
+<h2 class="sec">Longman</h2>
 {{Longman}}
-{{#Collocations}}<details><summary>Collocations</summary>{{Collocations}}</details>{{/Collocations}}"""
+{{#Collocations}}<details><summary>Collocations</summary><div class="box">{{Collocations}}</div></details>{{/Collocations}}"""
 
 FIELDS = ["Key", "Word", "Pronunciation", "POS", "Marks", "Cobuild", "Longman", "Collocations"]
 MODEL = genanki.Model(
@@ -127,6 +154,24 @@ MODEL = genanki.Model(
     fields=[{"name": f} for f in FIELDS],
     templates=[{"name": "Word → meaning", "qfmt": FRONT, "afmt": BACK}],
     css=CSS, sort_field_index=1)
+
+
+# ---------- examples: mark the word like a highlighter ----------
+
+MARK = {"re": None}
+
+
+def set_word(word):
+    """Match the word and its forms in examples: accurate -> accurately, issue -> issued."""
+    stem = word.lower()
+    if len(stem) > 4 and stem[-1] in "ey":
+        stem = stem[:-1]
+    MARK["re"] = re.compile(r"\b(%s[a-z]*)" % re.escape(stem), re.I)
+
+
+def ex_html(text):
+    t = esc(text)
+    return MARK["re"].sub(r"<mark>\1</mark>", t) if MARK["re"] else t
 
 
 # ---------- COBUILD ----------
@@ -181,7 +226,7 @@ def cobuild_senses(con, word):
         elif s.startswith("□"):
             if senses:
                 ex, _, derived = s.partition(" ●")
-                senses[-1][2].append(esc(cob_example(ex)))
+                senses[-1][2].append(ex_html(cob_example(ex)))
                 if derived:  # '● ac|cu|rate|ly ADV …' = a related word listed inside the meaning
                     senses[-1][2].append('<span class="note">%s</span>'
                                          % esc(re.sub(r"\s*\[[^\]]*\]", "", derived.strip().replace("|", ""))))
@@ -195,26 +240,44 @@ def cobuild_html(con, word):
     if not senses:
         return ""
 
-    def one(d, lab, exs):
-        out = '<span class="def">%s</span>' % esc(d)
-        if lab:
-            out += '<span class="tag">%s</span>' % esc(lab)
-        return out + fold(exs)
+    def one(d, lab, exs, src=""):
+        out = esc(d) + ('<span class="tag">%s</span>' % esc(lab) if lab else "") + src
+        return out, fold(exs)
 
-    head = '<div class="label">Main meaning (COBUILD%s)</div>' % (", at " + esc(base) if base else "")
-    out = head + '<div class="main">%s</div>' % one(*senses[0])
+    src = '<span class="src">COBUILD%s</span>' % (", under " + esc(base) if base else "")
+    d, exs = one(*senses[0], src=src)
+    out = '<p class="lead">%s</p>%s' % (d, exs)
     if len(senses) > 1:
-        out += ('<details><summary>%d more COBUILD meanings</summary><ol class="senses" start="2">%s</ol>'
-                '</details>' % (len(senses) - 1, "".join("<li>%s</li>" % one(*s) for s in senses[1:])))
+        n = len(senses) - 1
+        out += ('<details><summary>Show %d more COBUILD meaning%s</summary><ol class="senses" start="2">%s</ol>'
+                '</details>' % (n, "s" if n > 1 else "", "".join("<li>%s%s</li>" % one(*s) for s in senses[1:])))
     if extra:
-        out += ('<details><summary>COBUILD synonyms &amp; collocations</summary><div class="col">%s</div></details>'
-                % "<br>".join(esc(x) for x in extra))
+        rows = []
+        for x in extra:  # 'SYNONYMS emerge VERB' / '1' / 'appear: A woman appeared at ...'
+            m = re.match(r"^([A-Za-z][\w '/-]*?(?: \+ [\w '/-]+)?):\s*(.+)$", x)
+            if x.startswith(("SYNONYMS", "COLLOCATIONS")):
+                rows.append('<div class="colhead">%s</div>' % ("Synonyms" if x.startswith("SYN") else "Collocations"))
+            elif re.fullmatch(r"\d+", x):
+                rows.append('<div class="colhead">for meaning %s</div>' % x)
+            elif m:
+                rows.append('<div class="col"><b>%s</b> <span class="gloss">%s</span></div>'
+                            % (esc(m.group(1)), ex_html(m.group(2))))
+            elif x:
+                rows.append('<div class="col">%s</div>' % esc(x))
+        out += ('<details><summary>COBUILD synonyms and collocations</summary><div class="box">%s</div></details>'
+                % "".join(rows))
     return out
 
 
 # ---------- Longman ----------
 
 NOTE_TAGS = ("Hint", "GramBox", "UsageBox", "F2NBox")
+GRAM_WORDS = {"C": "countable", "U": "uncountable", "T": "takes an object", "I": "no object"}
+
+
+def gram_plain(text):
+    """Longman's grammar letters in words: [C] -> countable, [T] -> takes an object."""
+    return re.sub(r"\b([CUTI])\b", lambda m: GRAM_WORDS[m.group(1)], text)
 
 
 def fold(items, ul_class="exs"):
@@ -224,13 +287,14 @@ def fold(items, ul_class="exs"):
     li = lambda xs: "".join("<li>%s</li>" % x for x in xs)
     out = '<ul class="%s">%s</ul>' % (ul_class, li(items[:SHOW_EXAMPLES]))
     if len(items) > SHOW_EXAMPLES:
-        out += ('<details class="mx"><summary>+%d more</summary><ul class="%s">%s</ul></details>'
-                % (len(items) - SHOW_EXAMPLES, ul_class, li(items[SHOW_EXAMPLES:])))
+        out += ('<details class="mx"><summary>%d more example%s</summary><ul class="%s">%s</ul></details>'
+                % (len(items) - SHOW_EXAMPLES, "s" if len(items) - SHOW_EXAMPLES > 1 else "",
+                   ul_class, li(items[SHOW_EXAMPLES:])))
     return out
 
 
 def note_html(el):
-    return '<span class="note">Note: %s</span>' % esc(flat(el))
+    return '<span class="note">%s</span>' % esc(flat(el))
 
 
 def example_items(info):
@@ -238,11 +302,11 @@ def example_items(info):
     out = []
     for ch in info:
         if ch.tag == "EXAMPLE":
-            out.append(esc(flat(ch)))
+            out.append(ex_html(flat(ch)))
         elif ch.tag in ("GramExa", "ColloExa"):
             pat = " ".join(("[+ %s]" if x.tag == "PROPFORMPREP" else "%s") % flat(x)
                            for x in ch if x.tag != "EXAMPLE")
-            exs = [esc(flat(x)) for x in ch.findall("EXAMPLE")]
+            exs = [ex_html(flat(x)) for x in ch.findall("EXAMPLE")]
             out.append('<span class="pat">%s</span>%s' % (esc(pat), " — " + "<br>".join(exs) if exs else ""))
         elif ch.tag in NOTE_TAGS:
             out.append(note_html(ch))
@@ -266,10 +330,12 @@ def sense_html(s):
             parts.append(("<b>%s</b> — " % esc(phrase) if phrase else "") + esc(flat(ch)))
             phrase = ""
         elif t in ("SYN", "OPP"):
-            parts.append('<span class="syn">%s %s</span>' % ("≈" if t == "SYN" else "≠", esc(flat(ch))))
+            parts.append('<span class="syn">%s %s</span>' % ("similar:" if t == "SYN" else "opposite:", esc(flat(ch))))
         elif t == "RELATEDWD":
             parts.append('<span class="syn">→ %s</span>' % esc(flat(ch)))
-        elif t in ("REGISTERLAB", "GEO", "GRAM", "POS"):
+        elif t == "GRAM":
+            parts.append('<span class="tag">%s</span>' % esc(gram_plain(flat(ch))))
+        elif t in ("REGISTERLAB", "GEO", "POS"):
             parts.append('<span class="tag">%s</span>' % esc(flat(ch)))
         elif t in ("Thesref", "Crossref"):
             refs += [flat(x) for x in ch if x.tag == "Crossrefto"] or [flat(ch)]
@@ -311,7 +377,7 @@ def entry_html(root, show_head):
                     w = " ".join(pron_of(x) if x.tag == "PronCodes" else flat(x)
                                  for x in t if x.tag not in ("EXAMPLE", "DERIV"))
                     d = t.find("DERIV")
-                    exs = [esc(flat(x)) for x in t.findall("EXAMPLE")]
+                    exs = [ex_html(flat(x)) for x in t.findall("EXAMPLE")]
                     family.append("<b>%s</b> <i>%s</i>%s" % (
                         esc(flat(d)) if d is not None else "", esc(w),
                         '<ul class="exs"><li>%s</li></ul>' % "</li><li>".join(exs) if exs else ""))
@@ -328,11 +394,12 @@ def entry_html(root, show_head):
             '<span class="tag">%s</span>' % STARS[lv.get("value")] if lv is not None and lv.get("value") in STARS else "")
     if head is not None:
         extra = []
-        freq = " ".join(flat(f) for f in head.findall("FREQ"))
-        if freq:
-            extra.append("[%s]" % freq)
+        freq = [flat(f) for f in head.findall("FREQ")]
+        if freq:  # S2 W3 -> top 2,000 in speech, top 3,000 in writing
+            extra.append("Very common: " + ", ".join(
+                "top %s,000 in %s" % (f[1], "speech" if f[0] == "S" else "writing") for f in freq if len(f) == 2) + ".")
         for g in head.findall("GRAM"):
-            extra.append("[%s]" % flat(g))
+            extra.append("Grammar: %s." % gram_plain(flat(g)))
         for v in head:
             if v.tag in ("Variant", "AmEVariant", "BrEVariant"):
                 extra.append("(%s%s)" % ({"AmEVariant": "AmE ", "BrEVariant": "BrE "}.get(v.tag, ""), flat(v)))
@@ -344,15 +411,15 @@ def entry_html(root, show_head):
     if senses:
         out += '<ol class="senses">%s</ol>' % "".join("<li>%s</li>" % s for s in senses[:SHOW_SENSES])
         if len(senses) > SHOW_SENSES:
-            out += ('<details><summary>%d more meanings</summary><ol class="senses" start="%d">%s</ol></details>'
+            out += ('<details><summary>Show %d more Longman meanings</summary><ol class="senses" start="%d">%s</ol></details>'
                     % (len(senses) - SHOW_SENSES, SHOW_SENSES + 1,
                        "".join("<li>%s</li>" % s for s in senses[SHOW_SENSES:])))
     if phr:
-        out += "<details><summary>Phrasal verbs</summary>%s</details>" % "".join(phr)
+        out += "<details><summary>Phrasal verbs</summary><div class=\"box\">%s</div></details>" % "".join(phr)
     if family:
-        out += '<div class="family">Word family: %s</div>' % " · ".join(family)
+        out += '<div class="family">Related words: %s</div>' % ", ".join(family)
     if tail:
-        out += "<details><summary>Usage notes</summary>%s</details>" % "".join(
+        out += '<details><summary>Usage notes</summary><div class="box">%s</div></details>' % "".join(
             '<div class="col">%s</div>' % t for t in tail)
     return out
 
@@ -371,7 +438,7 @@ def collocations_html(xml):
                 main, gloss, exs = [], "", []
                 for x in ch:
                     if x.tag in ("COLLEXA", "THESEXA"):
-                        exs.append(esc(flat(x)))
+                        exs.append(ex_html(flat(x)))
                     elif x.tag in ("COLLGLOSS", "DEF"):
                         gloss = flat(x)
                     else:
@@ -401,13 +468,17 @@ def main():
     notes = []
     for key, homs in words.items():
         word = homs[0][1]
-        pron, pos, level, longman, collo = "", [], "", "", ""
+        set_word(key)
+        pron, pos, level, longman, collo, syl = "", [], "", "", "", ""
         for cid, _, root in homs:
             head = root.find("Head")
             if head is not None:
                 pc = head.find("PronCodes")
                 if pc is not None and not pron:
                     pron = pron_of(pc)
+                hy = head.find("HYPHENATION")
+                if hy is not None and not syl:
+                    syl = flat(hy).replace("‧", " · ")
                 for p in head.findall("POS"):
                     if flat(p) not in pos:
                         pos.append(flat(p))
@@ -418,22 +489,23 @@ def main():
             for (bx,) in lg.execute("SELECT collocations FROM collocations WHERE id = ?", (cid,)):
                 collo += collocations_html(bx)
             for (bx,) in lg.execute("SELECT thesaurus FROM thesaurus WHERE id = ?", (cid,)):
-                longman += "<details><summary>Thesaurus (similar words)</summary>%s</details>" % collocations_html(bx)
+                longman += '<details><summary>Similar words (Longman thesaurus)</summary><div class="box">%s</div></details>' % collocations_html(bx)
             for (x,) in lg.execute("SELECT sense FROM etymology WHERE id = ?", (cid,)):
                 hist = [flat(c) for c in ET.fromstring("<x>%s</x>" % x)]
                 if hist:
-                    longman += ('<details><summary>Word history</summary><div class="col">%s</div></details>'
+                    longman += ('<details><summary>Word history</summary><div class="raw">%s</div></details>'
                                 % "<br>".join(esc(h) for h in hist))
-        marks = " · ".join(x for x in (STARS.get(level, ""), "AWL") if x)
-        fields = [key, esc(word), esc(pron), esc(", ".join(pos)), marks,
+        marks = ('<span class="stars">%s</span>' % STARS[level] if level in STARS else "") + "Academic Word List"
+        pron_html = ('<div class="syl">%s</div>' % esc(syl) if syl and syl.count("·") else "") + \
+            '<div class="ipa">%s <span class="pos">%s</span></div>' % (esc(pron), esc(", ".join(pos)))
+        fields = [key, esc(word), pron_html, esc(", ".join(pos)), marks,
                   cobuild_html(cb, key), longman, collo]
-        notes.append((-(int(level) if level else 0), key, fields))
+        notes.append((-(int(level) if level else 0), key, fields, level))
 
     notes.sort()
     deck = genanki.Deck(DECK_ID, DECK_NAME)
-    for i, (_, key, fields) in enumerate(notes):
-        lv = fields[4].split(" · ")[0]
-        tag = {"★★★": "top3000", "★★☆": "top6000", "★☆☆": "top9000"}.get(lv, "unstarred")
+    for i, (_, key, fields, level) in enumerate(notes):
+        tag = {"3": "top3000", "2": "top6000", "1": "top9000"}.get(level, "unstarred")
         deck.add_note(genanki.Note(model=MODEL, fields=fields, due=i, tags=["AWL", tag],
                                    guid=genanki.guid_for("ldoce-awl", key)))
     OUT.parent.mkdir(parents=True, exist_ok=True)
