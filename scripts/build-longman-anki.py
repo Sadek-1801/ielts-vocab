@@ -3,18 +3,33 @@
 
     ./scripts/build-longman-anki.py          -> data/anki/longman-awl.apkg
 
-One card per word (all its homographs together). Front: word, pronunciation,
-word type, stars. Back, made to be read quickly:
-  - the main meaning (COBUILD's first, full-sentence definition) + one example
-  - Longman's meanings as a short numbered list, at most 2 examples each
-  - folded away: more COBUILD meanings, rarer Longman meanings, collocations
-New cards come in order of importance: ★★★ words first, then ★★☆, ★☆☆, unstarred.
+One card per word (all its homographs together), made to be answered in seconds:
+  Front  the word and one example sentence.
+  Back   pronunciation, ONE short meaning (Longman), the same sentence, sound for
+         both, up to 3 common word partners and the opposite.
+  "More from the dictionaries" (closed) keeps the full COBUILD and Longman entries.
+
+Sound: recordings made on this computer with Piper, a free offline voice (British,
+public-domain training data). Single words are spoken from Longman's own phonetic
+spelling. Recordings are kept in data/anki/audio/, so only new ones are made.
+    .venv/bin/pip install genanki==0.13.1 piper-tts lameenc
+    data/anki/voice/en_GB-cori-high.onnx (+ .onnx.json) from
+    huggingface.co/rhasspy/piper-voices  en/en_GB/cori/high
+Use --no-audio to build without sound.
+
+New cards come in order of importance: ★★★ words first, then ★★☆, ★☆☆, unstarred;
+shuffled inside each group so that look-alikes (accurate, accurately) are apart.
 Every word keeps the same ID between builds, so re-importing updates the cards
-and keeps your review history.
+and keeps your review history. Coming from the version before 2026-12-16 (no Meaning /
+Sentence fields), set these when importing, or the cards stay as they were:
+"Merge note types" on, "Update notes" and "Update note types" = Always.
+Cards already in Anki keep their old order of new words.
 
 The deck is copied dictionary content, so it stays on this computer (data/ is
 never committed or published).
 """
+import copy
+import hashlib
 import html
 import importlib.machinery
 import importlib.util
@@ -35,6 +50,8 @@ except ImportError:  # use the project's own small Python environment (.venv) if
     sys.exit("needs genanki: python3 -m venv .venv && .venv/bin/pip install genanki==0.13.1")
 
 OUT = ROOT / "data" / "anki" / "longman-awl.apkg"
+AUDIO = ROOT / "data" / "anki" / "audio"
+VOICE = ROOT / "data" / "anki" / "voice" / "en_GB-cori-high.onnx"
 
 # Reuse the Longman helpers from the ielts command (text of an element, pronunciation).
 _loader = importlib.machinery.SourceFileLoader("ieltscli", str(ROOT / "ielts"))
@@ -51,6 +68,7 @@ DECK_NAME = "Longman Academic Word List"
 STARS = {"3": "★★★", "2": "★★☆", "1": "★☆☆"}
 SHOW_SENSES = 4      # Longman meanings shown; the rest are folded away
 SHOW_EXAMPLES = 2    # examples per meaning
+MAX_PARTNERS = 3     # word partners on the quick part of the card
 GRAMMAR = re.compile(r"\b(N-[A-Z]+|VERB|ADJ|ADV|CONJ|PREP|PHRASE|DET|PRON|QUANT|NUM|PHR-[A-Z]+)\b")
 BASE_FORMS = [("ize", "ise"), ("ization", "isation"), ("ally", ""), ("ily", "y"), ("ly", ""),
               ("ation", "e"), ("ation", ""), ("ation", "ate"), ("ion", "e"), ("ion", ""),
@@ -77,18 +95,32 @@ CSS = """
 }
 .mobile .card, .card.mobile { font-size: 17px; padding: 1em .8em 5em; }
 
-/* front */
-.hw   { text-align: center; }
-.word { font-size: 2.6em; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
-.syl  { font-family: var(--sans); font-size: .8em; color: var(--faint); letter-spacing: .08em; margin-top: .35em; }
-.ipa  { font-family: var(--sans); font-size: 1.05em; color: var(--muted); margin-top: .5em; }
-.pos  { font-style: italic; color: var(--muted); }
-.marks { font-family: var(--sans); font-size: .78em; color: var(--muted); margin-top: .5em; }
-.marks .stars { color: #c08a00; letter-spacing: .1em; margin-right: .6em; }
+/* the quick card: word, sentence, one meaning */
+.quick { text-align: center; }
+.word { font-size: 2.7em; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ipa  { font-family: var(--sans); font-size: 1.05em; color: var(--muted); margin-top: .55em; }
+.pos  { font-style: italic; }
+.mean { font-size: 1.5em; line-height: 1.35; }
+.sent { font-family: var(--sans); font-size: 1.12em; line-height: 1.55; max-width: 24em; margin: 1.1em auto 0; }
+.play { display: flex; gap: 1.2em; justify-content: center; margin-top: 1.1em;
+        font-family: var(--sans); font-size: .78em; color: var(--muted); }
+.play > span { display: inline-flex; align-items: center; gap: .4em; }
+.replay-button, .replaybutton { margin: 0; }
+.replay-button svg, .replaybutton svg { width: 36px; height: 36px; display: block; }
+.replay-button svg circle, .replaybutton svg circle { fill: none; stroke: var(--faint); }
+.replay-button svg path, .replaybutton svg path { fill: var(--ink); }
+.small { font-family: var(--sans); font-size: .76em; color: var(--muted); margin-top: 1.5em; }
+.partners, .opp { font-family: var(--sans); font-size: .95em; line-height: 1.85; }
+.opp + .small, .partners + .small { margin-top: .7em; }
+details.more { margin-top: 1.6em; border-top: 1px solid var(--rule); padding-top: .5em; }
+details.more > summary { text-align: center; font-size: .85em; padding: .6em 0; }
+details.more > summary::before { width: auto; margin-right: .3em; }
+.marks { font-family: var(--sans); font-size: .78em; color: var(--muted); margin: .3em 0 1em; }
+.marks .stars { color: #c08a00; letter-spacing: .1em; margin: 0 .6em; }
 hr#answer { border: 0; border-top: 1px solid var(--rule); margin: 1.4em 0 1.2em; }
 
-/* the main meaning: big and first */
-.lead { font-size: 1.15em; line-height: 1.5; margin: 0 0 .3em; }
+/* inside "More": the full entries */
+.lead { font-size: 1.1em; line-height: 1.5; margin: 0 0 .3em; }
 .src  { font-family: var(--sans); font-size: .62em; color: var(--faint); margin-left: .4em; white-space: nowrap; }
 
 /* sections */
@@ -135,20 +167,32 @@ details.mx summary { font-size: .7em; color: var(--faint); padding: .1em 0; }
 .raw { font-family: var(--sans); font-size: .8em; color: var(--muted); line-height: 1.5; }
 """
 
-FRONT = """<div class="hw">
+FRONT = """<div class="quick">
 <div class="word">{{Word}}</div>
-{{Pronunciation}}
-<div class="marks">{{Marks}}</div>
+{{#Sentence}}<div class="sent">{{Sentence}}</div>{{/Sentence}}
 </div>"""
 
-BACK = """{{FrontSide}}
+BACK = """<div class="quick">
+<div class="word">{{Word}}</div>
+<div class="ipa">{{Pronunciation}} <span class="pos">{{POS}}</span></div>
 <hr id="answer">
+<div class="mean">{{Meaning}}</div>
+{{#Sentence}}<div class="sent">{{Sentence}}</div>{{/Sentence}}
+{{#Word Audio}}<div class="play"><span>{{Word Audio}} word</span>{{#Sentence Audio}}<span>{{Sentence Audio}} sentence</span>{{/Sentence Audio}}</div>{{/Word Audio}}
+{{#Partners}}<div class="small">Often used like this</div><div class="partners">{{Partners}}</div>{{/Partners}}
+{{#Opposite}}<div class="small">Opposite</div><div class="opp">{{Opposite}}</div>{{/Opposite}}
+</div>
+<details class="more"><summary>More from the dictionaries</summary>
+<div class="marks">{{Marks}}</div>
 {{Cobuild}}
 <h2 class="sec">Longman</h2>
 {{Longman}}
-{{#Collocations}}<details><summary>Collocations</summary><div class="box">{{Collocations}}</div></details>{{/Collocations}}"""
+{{#Collocations}}<details><summary>Collocations</summary><div class="box">{{Collocations}}</div></details>{{/Collocations}}
+</details>"""
 
-FIELDS = ["Key", "Word", "Pronunciation", "POS", "Marks", "Cobuild", "Longman", "Collocations"]
+# The first 8 fields are the old ones, in the old order: Anki matches them by name on import.
+FIELDS = ["Key", "Word", "Pronunciation", "POS", "Marks", "Cobuild", "Longman", "Collocations",
+          "Meaning", "Sentence", "Word Audio", "Sentence Audio", "Partners", "Opposite"]
 MODEL = genanki.Model(
     MODEL_ID, "Longman AWL word",
     fields=[{"name": f} for f in FIELDS],
@@ -163,10 +207,12 @@ MARK = {"re": None}
 
 def set_word(word):
     """Match the word and its forms in examples: accurate -> accurately, issue -> issued."""
-    stem = word.lower()
-    if len(stem) > 4 and stem[-1] in "ey":
+    stem = re.escape(word.lower())
+    if len(word) > 4 and word[-1].lower() in "ey":
         stem = stem[:-1]
-    MARK["re"] = re.compile(r"\b(%s[a-z]*)" % re.escape(stem), re.I)
+    elif len(word) == 4 and word[-1].lower() == "y":  # levy -> levies, but rely -/-> relative
+        stem = stem[:-1] + "[yi]"
+    MARK["re"] = re.compile(r"\b(%s[a-z]*)" % stem, re.I)
 
 
 def ex_html(text):
@@ -455,7 +501,226 @@ def collocations_html(xml):
     return "".join(out)
 
 
+# ---------- gaps in the dictionaries, filled by hand ----------
+
+# Longman's first meaning isn't the one that IELTS texts use (appendix: the body part before the part
+# of a book). Number of the meaning to use instead, counting from 0.
+PICK = {"adjust": 1, "appendix": 1, "bond": 1, "compatible": 1, "consist": 1, "coordination": 1, "core": 1,
+        "dispose": 1, "foundation": 1, "incompatible": 1, "internal": 3, "interpret": 2, "positive": 1,
+        "sphere": 1, "unique": 1, "voluntary": 1, "volume": 1}
+NO_BOX = {"odds", "proceeding"}  # their collocations box is about another meaning
+
+# Not from a dictionary (shown as "mine" on the card): where Longman gives no example for the main
+# meaning and COBUILD has none that fits, or where the meaning only points to another word.
+MY_MEANINGS = {
+    "interpretive": "explaining or trying to understand the meaning of something",
+    "labor": "work, especially physical work (the American spelling of labour)",
+    "labored": "needing a lot of effort (the American spelling of laboured)",
+    "linkage": "a connection between two things",
+    "orientate": "to aim something at a particular purpose or group of people",
+    "orientated": "mainly aimed at a particular purpose or group of people",
+    "proportionate": "the right size or amount compared with something else",
+    "reactor": "a large machine that produces nuclear energy",
+}
+MY_SENTENCES = {
+    "communicable": "Measles is a communicable disease that spreads quickly in schools.",
+    "constituent": "The politician met her constituents to hear about their problems.",
+    "contextualize": "The teacher contextualized the poem by describing the war.",
+    "coordinate": "She coordinates the work of three research teams.",
+    "coordinator": "The course coordinator will send you the timetable.",
+    "detective": "The detective questioned everyone who was in the building.",
+    "displacement": "The war caused the displacement of thousands of families.",
+    "domesticated": "Dogs and cows are domesticated animals.",
+    "dramatist": "Shakespeare is the most famous English dramatist.",
+    "editorial": "The newspaper’s editorial criticized the new tax.",
+    "empiricism": "Modern science is built on empiricism, not on guesswork.",
+    "enabling": "Parliament passed an enabling law that gave the minister new powers.",
+    "externalize": "Some children externalize their anger by shouting.",
+    "facilitator": "The facilitator made sure that everyone in the group could speak.",
+    "filing": "The office assistant does the typing and the filing.",
+    "financier": "A wealthy financier paid for the new railway.",
+    "globe": "The teacher pointed to Brazil on the globe.",
+    "incorporated": "The company is now called Green Foods, Incorporated.",
+    "index": "Look in the index to find the page about volcanoes.",
+    "labored": "His labored breathing worried the doctor.",
+    "levy": "The government levies a tax on cigarettes.",
+    "logician": "The logician showed that the argument was false.",
+    "migrate": "Many birds migrate to warmer countries in winter.",
+    "neutrality": "The country kept its neutrality during the war.",
+    "nonconformist": "He was a nonconformist who never followed the fashion.",
+    "refined": "Refined sugar is pure white.",
+    "sequencing": "Good sequencing of the lessons helps students to learn step by step.",
+    "statistician": "A statistician studied the numbers to find a pattern.",
+    "tracing": "He put thin paper over the map and made a tracing of it.",
+    "transporter": "A car transporter was blocking the road.",
+    "unapproachable": "The new manager seemed cold and unapproachable.",
+    "undertake": "She agreed to undertake the research for the new book.",
+    "unpublished": "The library has several of her unpublished poems.",
+}
+MINE = '<span class="src">mine</span>'
+
+
+# ---------- the quick part of the card: one meaning, one sentence, word partners ----------
+
+def rank(hom):
+    """Homographs: the most common one first (issue noun ★★★ before issue verb ★★☆)."""
+    head = hom[2].find("Head")
+    lv = head.find("LEVEL") if head is not None else None
+    return (int(lv.get("value") or 0) if lv is not None else 0, head is not None and head.find("AC") is not None)
+
+
+def no_gloss(el):
+    """An example without its '(= ...)' notes, which would give the meaning away on the front."""
+    el = copy.deepcopy(el)
+    for parent in list(el.iter()):
+        for ch in list(parent):
+            if ch.tag == "GLOSS":
+                i = list(parent).index(ch)
+                if i:
+                    parent[i - 1].tail = (parent[i - 1].tail or "") + " " + (ch.tail or "")
+                else:
+                    parent.text = (parent.text or "") + " " + (ch.tail or "")
+                parent.remove(ch)
+    return re.sub(r"\s+([.,;:!?])", r"\1", flat(el)).replace("( )", "").strip()
+
+
+def is_sentence(t):
+    return bool(re.match(r"[‘'“\"(]?[A-Z0-9£$]", t)) and t.rstrip("’'”\")")[-1:] in (".", "?", "!")
+
+
+def best_example(texts):
+    """A full sentence with the word in it, of a comfortable length; '' if there is none."""
+    texts = [t for t in texts if t and MARK["re"].search(t)]
+    if not texts:
+        return ""
+    n = lambda t: len(t.split())
+    return min(texts, key=lambda t: (not is_sentence(t), max(0, 6 - n(t)) + max(0, n(t) - 16), texts.index(t)))
+
+
+def sense_examples(s):
+    return [no_gloss(x) for info in s.findall("ExpandableInformation") for x in info.iter("EXAMPLE")]
+
+
+def borrowed_example(lg, cb, word):
+    """For a meaning without an example: COBUILD's for this word, else any Longman sentence that uses it."""
+    exact = re.compile(r"\b%s(s|es|d|ed)?\b" % re.escape(word))
+    cob, base, _ = cobuild_senses(cb, word)
+    texts = [html.unescape(re.sub(r"<[^>]+>", "", x)) for s in (cob if base else cob[:1]) for x in s[2]]
+    found = best_example([t for t in texts if exact.search(t) and not re.search(r"N-[A-Z]|/", t)])
+    if not is_sentence(found):
+        texts = []
+        for (xml,) in lg.execute("SELECT CORE FROM core WHERE CORE LIKE ?", ("%" + word + "%",)):
+            texts += [t for t in map(no_gloss, ET.fromstring(xml).iter("EXAMPLE")) if exact.search(t)]
+        found = best_example([t for t in texts if is_sentence(t)]) or found
+    return found
+
+
+def main_sense(root, word):
+    """(meaning, phrase): Longman's first meaning, as it lists the most common first, unless PICK says
+    otherwise. The phrase is set when the meaning belongs to one: 'the media', 'consist of sth'."""
+    names = {}
+    for pv in root.iter("PhrVbEntry"):
+        name = " ".join(flat(x) for x in pv.find("Head") if x.tag in ("PHRVBHWD", "OBJECT"))
+        names.update((s, name) for s in pv.iter())
+    senses = [s for s in root.iter() if s.tag in ("Sense", "Subsense") and s.find("DEF") is not None]
+    s = senses[PICK.get(word, 0)]
+    lex = s.find("LEXUNIT")
+    return s, flat(lex) if lex is not None else names.get(s, "")
+
+
+def spell_out(t):
+    """'tell sb/sth' -> 'tell somebody / something'."""
+    t = re.sub(r"\bsth\b", "something", re.sub(r"\bsb\b", "somebody", t))
+    return " ".join(t.replace("/", " / ").split())
+
+
+def partners(sense, word, boxes):
+    """Up to 3 phrases the word is used in: Longman's patterns for this meaning, then its collocations box."""
+    out = []
+
+    def add(t):
+        t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
+        t = spell_out(t)
+        if MARK["re"].search(t) and t.lower() != word.lower() and len(t.split()) <= 9 and t not in out:
+            out.append(t)
+
+    for x in sense.iter():
+        if x.tag == "ColloExa" and x.find("COLLO") is not None:
+            add(flat(x.find("COLLO")))
+    preps = []
+    for x in sense.iter():
+        if x.tag == "GramExa":
+            for f in x:
+                if f.tag == "PROPFORM":
+                    add(flat(f))
+                elif f.tag == "PROPFORMPREP" and flat(f) not in preps:
+                    preps.append(flat(f))
+    if preps:
+        add("%s + %s" % (word, " / ".join(preps[:3])))
+    for xml in boxes:
+        for c in ET.fromstring(xml).iter("COLLOC"):
+            if len(out) < MAX_PARTNERS:
+                add(flat(c))
+    bold = lambda t: MARK["re"].sub(r"<b>\1</b>", esc(t))
+    return "<br>".join(bold(t) for t in out[:MAX_PARTNERS])
+
+
+# ---------- sound ----------
+
+def ipa_for_voice(pron):
+    """Longman's British spelling of the sound -> the symbols the voice was trained on."""
+    t = pron.strip("/").split("$")[0].split(",")[0]
+    t = re.sub(r"[◂()\-\s]", "", t) if " " not in t.strip() else re.sub(r"[◂()\-]", "", t).strip()
+    t = re.sub(r"e(?![ɪə])", "ɛ", t).replace("r", "ɹ").replace("g", "ɡ").replace("æ", "a")
+    t = re.sub(r"([ˈˌ])([^aɑɒɔəɛeɜɪiʊuʌˈˌ ]+)", r"\2\1", t)  # the voice wants the stress mark next to the vowel
+    t = re.sub(r"^ə(?!ʊ)", "ɐ", t)                              # about, appear
+    return re.sub(r"(?<!ɪ)i(?=ˈ?[aəɒɛe])", "ɪʲ", t)               # react, appropriate
+
+
+class Voice:
+    """Makes the MP3s that are missing; names carry a hash of the text, so changed text gets a new file."""
+
+    def __init__(self):
+        self.piper, self.used = None, []
+
+    def get(self, key, kind, text):
+        slug = re.sub(r"[^a-z0-9]+", "-", key)
+        name = "ldoce-awl-%s-%s-%s.mp3" % (slug, kind, hashlib.sha1(text.encode()).hexdigest()[:8])
+        path = AUDIO / name
+        if not path.exists():
+            self.make(text, path)
+        self.used.append(str(path))
+        return "[sound:%s]" % name
+
+    def make(self, text, path):
+        import lameenc
+        import numpy as np
+        if self.piper is None:
+            from piper_tts import PiperVoice, SynthesisConfig
+            if not VOICE.exists():
+                sys.exit("voice file missing: %s (see the top of this script), or use --no-audio" % VOICE)
+            self.piper = PiperVoice.load(str(VOICE))
+            AUDIO.mkdir(parents=True, exist_ok=True)
+            # single words come out clearer when spoken calmly and a little slowly
+            self.calm = SynthesisConfig(noise_scale=.33, noise_w_scale=.33, length_scale=1.15)
+        chunks = list(self.piper.synthesize(text, self.calm if text.startswith("[[") else None))
+        rate = chunks[0].sample_rate
+        gap = np.zeros(int(rate * .15), dtype=np.int16)
+        pcm = np.concatenate([x for c in chunks for x in (gap, c.audio_int16_array)] + [gap])
+        enc = lameenc.Encoder()
+        enc.set_bit_rate(40)
+        enc.set_in_sample_rate(rate)
+        enc.set_channels(1)
+        enc.set_quality(2)
+        enc.silence()
+        data = bytes(enc.encode(pcm.tobytes())) + bytes(enc.flush())
+        tmp = path.with_suffix(".part")
+        tmp.write_bytes(data)
+        tmp.rename(path)
+
+
 def main():
+    voice = None if "--no-audio" in sys.argv else Voice()
     lg = sqlite3.connect(ROOT / "dictionary" / "longman-ldoce5.sqlite")
     cb = sqlite3.connect(ROOT / "data" / "cobuild.db")
     # Every homograph of an AWL headword (e.g. issue¹ noun too, when only issue² verb is marked).
@@ -467,7 +732,8 @@ def main():
 
     notes = []
     for key, homs in words.items():
-        word = homs[0][1]
+        best = max(homs, key=rank)  # the homograph the quick part is about (first one if equal)
+        word = best[1]
         set_word(key)
         pron, pos, level, longman, collo, syl = "", [], "", "", "", ""
         for cid, _, root in homs:
@@ -495,21 +761,43 @@ def main():
                 if hist:
                     longman += ('<details><summary>Word history</summary><div class="raw">%s</div></details>'
                                 % "<br>".join(esc(h) for h in hist))
-        marks = ('<span class="stars">%s</span>' % STARS[level] if level in STARS else "") + "Academic Word List"
-        pron_html = ('<div class="syl">%s</div>' % esc(syl) if syl and syl.count("·") else "") + \
-            '<div class="ipa">%s <span class="pos">%s</span></div>' % (esc(pron), esc(", ".join(pos)))
-        fields = [key, esc(word), pron_html, esc(", ".join(pos)), marks,
-                  cobuild_html(cb, key), longman, collo]
-        notes.append((-(int(level) if level else 0), key, fields, level))
+        marks = " ".join(x for x in (
+            esc(syl) if "·" in syl else "",
+            '<span class="stars">%s</span>' % STARS[level] if level in STARS else "",
+            "Academic Word List") if x)
+
+        bhead = best[2].find("Head")
+        bpron = pron_of(bhead.find("PronCodes")) if bhead.find("PronCodes") is not None else pron
+        bpos = ", ".join(flat(p) for p in bhead.findall("POS"))
+        sense, phrase = main_sense(best[2], key)
+        meaning = esc(flat(sense.find("DEF")))
+        if phrase:
+            meaning = "<b>%s</b> = %s" % (esc(spell_out(phrase)), meaning)
+        if key in MY_MEANINGS:
+            meaning = esc(MY_MEANINGS[key]) + MINE
+        sentence = MY_SENTENCES.get(key) or best_example(sense_examples(sense))
+        if not sentence:
+            sentence = borrowed_example(lg, cb, key)
+            print("  borrowed: %s = %s | %s" % (word, meaning, sentence)) if "-v" in sys.argv else None
+        boxes = [b for (b,) in lg.execute("SELECT collocations FROM collocations WHERE id = ?", (best[0],))
+                 if key not in NO_BOX]
+        opp = sense.find("OPP")
+        wa = voice.get(key, "word", "[[%s]]." % ipa_for_voice(bpron) if bpron else word) if voice else ""
+        sa = voice.get(key, "sentence", sentence) if voice and sentence else ""
+        fields = [key, esc(word), esc(bpron.replace("◂", "")), esc(bpos), marks, cobuild_html(cb, key), longman, collo,
+                  meaning, ex_html(sentence) + (MINE if key in MY_SENTENCES else ""), wa, sa, partners(sense, word, boxes),
+                  esc(flat(opp)) if opp is not None else ""]
+        shuffle = hashlib.sha1(("order:" + key).encode()).hexdigest()  # same mixed order on every build
+        notes.append((-(int(level) if level else 0), shuffle, key, fields, level))
 
     notes.sort()
     deck = genanki.Deck(DECK_ID, DECK_NAME)
-    for i, (_, key, fields, level) in enumerate(notes):
+    for i, (_, _, key, fields, level) in enumerate(notes):
         tag = {"3": "top3000", "2": "top6000", "1": "top9000"}.get(level, "unstarred")
         deck.add_note(genanki.Note(model=MODEL, fields=fields, due=i, tags=["AWL", tag],
                                    guid=genanki.guid_for("ldoce-awl", key)))
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    genanki.Package(deck).write_to_file(str(OUT))
+    genanki.Package(deck, media_files=voice.used if voice else []).write_to_file(str(OUT))
     counts = {}
     for n in deck.notes:
         counts[n.tags[1]] = counts.get(n.tags[1], 0) + 1

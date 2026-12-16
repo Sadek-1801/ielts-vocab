@@ -112,6 +112,11 @@ dictionary page. After adding or changing a vocab file:
    (1,266 Academic Word List words, ★★★ first) is built on demand, stays on this
    computer and is never published (it's copied dictionary text):
    `./scripts/build-longman-anki.py` → `data/anki/longman-awl.apkg`.
+   One small fact per card, like popular language decks (the student asked for this,
+   2026-12-16): front = word + one sentence; back = one short meaning, the sentence,
+   sound, word partners, opposite; the full entries are closed under "More". Sound is
+   made offline with Piper (setup at the top of the script; first run takes well over 10 min,
+   later runs reuse `data/anki/audio/`). Sentences marked *mine* are not from a dictionary.
 2. Commit on a separate branch and push it, then merge it into `main` yourself
    (fast-forward) and push `main` — no pull request step for the user.
    Never commit straight onto `main`. Once `main` is updated, the GitHub Actions workflow
