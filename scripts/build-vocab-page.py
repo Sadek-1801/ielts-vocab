@@ -5,7 +5,7 @@
 
 The page design lives in scripts/vocab-page.html; this script only reads the
 word lists, turns them into data, and puts that data into the page.
-To add words: save a new vocab/<passage>.md in the same format, run this
+To add words: save a new vocab/<test>.md (one list per test) in the same format, run this
 again and push: GitHub builds and publishes the site.
 """
 import html
@@ -44,7 +44,7 @@ def parse(path):
         if h:
             n, head, rest = h.groups()
             # Longman's importance stars and Academic Word List mark: · ★★☆ AWL
-            lv = re.search(r"·\s*([★☆]{3}(?:\s+AWL)?)\s*$", rest)
+            lv = re.search(r"·\s*([★☆]{3}(?:\s+AWL)?|AWL)\s*$", rest)
             pos = rest[:lv.start()].strip(" ·") if lv else rest
             word = {"id": "%s-%s" % (path.stem, n), "n": int(n),
                     "head": head.strip(), "pos": inline(pos),
@@ -75,7 +75,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(page, encoding="utf-8")
     total = sum(len(g["words"]) for g in groups)
-    print("wrote %s: %d words from %d passage(s)" % (OUT.relative_to(ROOT), total, len(groups)))
+    print("wrote %s: %d words from %d list(s)" % (OUT.relative_to(ROOT), total, len(groups)))
 
 
 if __name__ == "__main__":
