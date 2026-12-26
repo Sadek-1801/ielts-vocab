@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IELTS Word Bank</title>
-<meta name="description" content="A personal IELTS vocabulary word bank built from Cambridge IELTS reading passages, with each word checked in the Longman dictionary. Study words one at a time on a large flashcard, reveal the meaning, mark words as known, or search the full dictionary-style list with pronunciation, word family, synonyms, collocations and examples. Looks like a printed learner's dictionary page with red headwords.">
+<meta name="description" content="A personal IELTS vocabulary word bank built from Cambridge IELTS tests (reading, listening, writing and speaking), with each word checked in the Longman dictionary. Study words one at a time on a large flashcard, reveal the meaning, mark words as known, or search the full dictionary-style list with pronunciation, word family, synonyms, collocations and examples. Looks like a printed learner's dictionary page with red headwords.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,800;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap">
 <style>
@@ -86,13 +86,13 @@ code{overflow-wrap:anywhere}
 <div class="top">
 <div>
 <h1>IELTS <span>Word Bank</span></h1>
-<p class="sub" id="count">Words from Cambridge IELTS passages, checked in Longman.</p>
+<p class="sub" id="count">Words from Cambridge IELTS tests, checked in Longman.</p>
 </div>
 <div class="tools">
 <label for="q" hidden>Search words</label>
 <input id="q" type="search" placeholder="Search a word or meaning" autocomplete="off">
-<label for="g" hidden>Passage</label>
-<select id="g"><option value="">All passages</option></select>
+<label for="g" hidden>Test</label>
+<select id="g"><option value="">All tests</option></select>
 </div>
 </div>
 <section class="study" aria-label="Flashcard">
@@ -140,7 +140,7 @@ const save = () => { try { localStorage.setItem('ielts-known', JSON.stringify(kn
 let deck = [], i = 0, onlyUnknown = false;
 
 $('g').innerHTML += DATA.map(g => `<option value="${esc(g.id)}">${book(g)} · ${g.title}</option>`).join('');
-$('count').textContent = `${words.length} words from ${DATA.length} passage${DATA.length === 1 ? '' : 's'}, checked in the Longman dictionary.`;
+$('count').textContent = `${words.length} words from ${DATA.length} test${DATA.length === 1 ? '' : 's'}, checked in the Longman dictionary.`;
 
 function match(w) {
   const q = $('q').value.trim().toLowerCase(), g = $('g').value;
