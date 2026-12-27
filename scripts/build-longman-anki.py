@@ -470,8 +470,31 @@ def entry_html(root, show_head):
     return out
 
 
-def collocations_html(xml):
-    """A Longman COLLOCATIONS or THESAURUS box: headings, each word/collocation in bold, its meaning, examples."""
+# Longman's collocation headings name the partner word's kind, not the headword's: under "verbs"
+# in the box for "category" come "belong to a category", "fall into a category".
+PARTNER_HEADINGS = {
+    "verbs": "Verbs used with %s", "adjectives": "Adjectives used with %s",
+    "nouns": "Nouns used with %s", "adverbs": "Adverbs used with %s",
+    "phrases": "Phrases with %s", "phrase": "Phrases with %s",
+}
+
+
+def heading_text(txt, word):
+    low = txt.strip().lower()
+    if word and low in PARTNER_HEADINGS:
+        return PARTNER_HEADINGS[low] % word
+    if low == "common errors":
+        return "Common mistakes"
+    if "+" in low:  # a pattern such as "adjectives/noun + category", "category + noun"
+        return low
+    if low.startswith("senses "):
+        return "Meanings " + txt.strip()[7:]
+    return txt.strip()[:1].upper() + txt.strip()[1:]
+
+
+def collocations_html(xml, word=None):
+    """A Longman COLLOCATIONS or THESAURUS box: headings, each word/collocation in bold, its meaning, examples.
+    Give word for a COLLOCATIONS box, so its headings say what the partner words go with."""
     out = []
 
     def walk(el):
@@ -479,7 +502,7 @@ def collocations_html(xml):
             if ch.tag in ("HEADING", "SECHEADING"):
                 txt = flat(ch)
                 if not re.match(r"(?i)sense \d", txt):
-                    out.append('<div class="colhead">%s</div>' % esc(txt.upper()))
+                    out.append('<div class="colhead">%s</div>' % esc(heading_text(txt, word)))
             elif ch.tag in ("Collocate", "Exponent"):
                 main, gloss, exs = [], "", []
                 for x in ch:
@@ -736,7 +759,7 @@ def main():
         word = best[1]
         set_word(key)
         pron, pos, level, longman, collo, syl = "", [], "", "", "", ""
-        for cid, _, root in homs:
+        for cid, hwd, root in homs:
             head = root.find("Head")
             if head is not None:
                 pc = head.find("PronCodes")
@@ -753,7 +776,7 @@ def main():
                     level = lv.get("value", "")
             longman += entry_html(root, show_head=len(homs) > 1)
             for (bx,) in lg.execute("SELECT collocations FROM collocations WHERE id = ?", (cid,)):
-                collo += collocations_html(bx)
+                collo += collocations_html(bx, hwd)
             for (bx,) in lg.execute("SELECT thesaurus FROM thesaurus WHERE id = ?", (cid,)):
                 longman += '<details><summary>Similar words (Longman thesaurus)</summary><div class="box">%s</div></details>' % collocations_html(bx)
             for (x,) in lg.execute("SELECT sense FROM etymology WHERE id = ?", (cid,)):
